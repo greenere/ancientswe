@@ -1,0 +1,293 @@
+// Entry point: renderer, lighting, building, player, loop.
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildMaterials } from './world/materials.js';
+import { setMaxAnisotropy } from './world/textures.js';
+import { Museum, buildArchitecture, AURA } from './world/museum.js';
+import { Sky } from './world/space.js';
+import { rayBox } from './world/geom.js';
+import { Player } from './player/player.js';
+import { Input } from './player/input.js';
+import { XRRig } from './player/xr.js';
+import { UI } from './ui.js';
+import * as audio from './audio.js';
+import { HALLS, buildHall } from './exhibits/index.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const isTouch = matchMedia('(hover: none)').matches && 'ontouchstart' in window;
+
+// ---- renderer & scene -------------------------------------------------------------
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.85;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.38;
+
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a1e25, 0.55));
+const sun = new THREE.DirectionalLight(0xf4f8ff, 0.5);
+sun.position.set(0.4, 1, 0.25);
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 240);
+
+// What is outside the windows
+const sky = new Sky(renderer);
+scene.add(sky.group);
+
+// Glow: bloom on flat screens (WebXR renders straight to the headset, without it)
+const useBloom = params.get('bloom') !== '0';
+let composer = null, bloom = null;
+if (useBloom) {
+  const pr = renderer.getPixelRatio();
+  const rt = new THREE.WebGLRenderTarget(window.innerWidth * pr, window.innerHeight * pr, { type: THREE.HalfFloatType, samples: 4 });
+  composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.5, 0.5, 1.0);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+}
+
+// ---- museum ---------------------------------------------------------------------
+buildMaterials();
+const museum = new Museum(scene);
+const player = new Player(camera, museum);
+scene.add(player.rig);
+const ui = new UI(museum);
+const ctx = { scene, museum, player, audio, ui, renderer, camera };
+
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+async function build() {
+  const halls = HALLS.map((def) => museum.hall(def));
+  buildArchitecture(museum);
+  for (let i = 0; i < halls.length; i++) {
+    $('loadmsg').textContent = `Excavating ${halls[i].title}…`;
+    $('loadbar').style.width = `${Math.round(((i + 1) / halls.length) * 100)}%`;
+    await nextFrame();
+    buildHall(halls[i], ctx);
+  }
+  museum.finalize();
+  // pre-compile shaders so the first steps don't stutter
+  renderer.compile(scene, camera);
+}
+
+// ---- inspection raycast -------------------------------------------------------------
+function findTarget(origin, dir, maxDist = 4.2) {
+  let best = null, bestD = maxDist;
+  for (const ex of museum.exhibits) {
+    if (!ex.hit || ex.center.distanceToSquared(origin) > 196) continue;
+    for (const b of [ex.hit, ex.hitPlacard]) {
+      if (!b) continue;
+      let d = rayBox(b, origin, dir, maxDist);
+      if (d < 0) continue;
+      if (d === 0) d = maxDist * 0.95; // standing inside the box
+      if (d < bestD) { bestD = d; best = ex; }
+    }
+  }
+  if (!best) return null;
+  for (const w of museum.occluders) {
+    const d = rayBox(w, origin, dir, bestD);
+    if (d >= 0 && d < bestD) return null;
+  }
+  return best;
+}
+
+// ---- state machine ---------------------------------------------------------------
+let state = 'loading';
+let target = null;
+let input = null;
+let xrRig = null;
+let lastHall = null;
+const seenHalls = new Set();
+
+function setOverlay(show, resume = false) {
+  $('intro').classList.toggle('hidden', !show);
+  $('hud').classList.toggle('hidden', show);
+  $('enter').textContent = resume ? 'Resume' : 'Enter the Museum';
+}
+
+function play() {
+  audio.initAudio();
+  setOverlay(false);
+  state = 'playing';
+  input.enabled = true;
+  if (!isTouch) input.lock();
+}
+
+function openPanel(ex) {
+  if (!ex) return;
+  state = 'panel';
+  ui.openPanel(ex, ctx);
+  if (ex.sound) audio.play(ex.sound);
+  ex.onInspect?.(ex, ctx);
+  if (!isTouch) input.unlock();
+}
+
+function closePanel(relock = true) {
+  ui.closePanel();
+  state = 'playing';
+  if (!isTouch && relock) {
+    input.lock();
+    setTimeout(() => { if (state === 'playing' && !input.locked && !renderer.xr.isPresenting) pause(); }, 350);
+  }
+}
+
+function pause() {
+  state = 'paused';
+  setOverlay(true, true);
+}
+
+function wireInput() {
+  input = new Input(canvas, player);
+  input.handlers.inspect = (e) => {
+    if (state === 'panel') {
+      // let keys typed into widgets through; only E/Enter on the page itself closes
+      if (e && e.type === 'keydown' && document.activeElement && $('panel').contains(document.activeElement) && document.activeElement !== $('panel-close')) return;
+      closePanel();
+    } else if (state === 'playing' && target) openPanel(target);
+  };
+  input.handlers.tap = () => { if (state === 'playing' && target) openPanel(target); };
+  input.handlers.map = () => { if (state !== 'panel') ui.cycleMap(); };
+  input.handlers.sound = () => { $('snd').textContent = audio.toggleSound() ? 'on' : 'off'; };
+  input.handlers.lockChange = (locked) => {
+    if (!locked && state === 'playing' && !isTouch && !renderer.xr.isPresenting) pause();
+  };
+  ui.onClose = () => closePanel();
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && state === 'panel') {
+      const inWidget = document.activeElement && $('p-widget').contains(document.activeElement);
+      if (!inWidget) closePanel();
+    }
+  });
+  $('tap-examine').addEventListener('click', () => { if (target) openPanel(target); });
+  $('enter').addEventListener('click', play);
+}
+
+async function setupVR() {
+  if (!navigator.xr) return;
+  let ok = false;
+  try { ok = await navigator.xr.isSessionSupported('immersive-vr'); } catch { ok = false; }
+  if (!ok) return;
+  const btn = VRButton.createButton(renderer, { optionalFeatures: ['local-floor', 'bounded-floor'] });
+  $('vr-slot').appendChild(btn);
+  renderer.xr.addEventListener('sessionstart', () => { audio.initAudio(); setOverlay(false); state = 'playing'; if (input) input.enabled = true; });
+  renderer.xr.addEventListener('sessionend', () => pause());
+}
+
+// Hide halls the visitor cannot see into. Walls are opaque, so a hall is only
+// visible through its own door: the door must be near and inside the view.
+const frustum = new THREE.Frustum(), projView = new THREE.Matrix4();
+function cullHalls(p, cam) {
+  const here = museum.hallAt(p.x, p.z);
+  const inRoom = here && !here.custom;
+  cam.updateMatrixWorld();
+  projView.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(projView);
+  const ownDoorSeen = !inRoom || frustum.intersectsBox(here.doorBox);
+  for (const h of museum.halls) {
+    let vis;
+    if (h === here || h.custom) vis = true;
+    else if (renderer.xr.isPresenting) vis = h.doorBox.distanceToPoint(p) < 34;
+    else vis = ownDoorSeen && h.doorBox.distanceToPoint(p) < 40 && frustum.intersectsBox(h.doorBox);
+    h.group.visible = vis;
+  }
+}
+
+// ---- main loop ------------------------------------------------------------------------
+let lastT = performance.now(), elapsed = 0;
+const eye = new THREE.Vector3(), look = new THREE.Vector3();
+
+function tick() {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  elapsed += dt;
+  const t = elapsed;
+  const vr = renderer.xr.isPresenting;
+
+  if (vr) xrRig.update(dt);
+  else if (state === 'playing') {
+    const a = input.axes();
+    player.update(dt, a, a.run);
+  }
+
+  if (!vr && state === 'playing') {
+    player.eye(eye); player.dir(look);
+    target = findTarget(eye, look);
+    ui.setPrompt(target, isTouch);
+  } else if (!vr) ui.setPrompt(null);
+
+  // hall arrival banner
+  const p = player.rig.position;
+  const h = museum.hallAt(p.x, p.z);
+  if (h && h !== lastHall) {
+    lastHall = h;
+    if (!(h.quiet && seenHalls.has(h))) {
+      if (state !== 'loading') { ui.showHall(h); if (seenHalls.size > 0) audio.play('chime'); }
+      seenHalls.add(h);
+    }
+  }
+
+  cullHalls(p, camera);
+  player.eye(eye);
+  sky.update(eye, t);
+  AURA.eye.value.copy(eye);
+
+  for (const ex of museum.updaters) {
+    if (ex.always || (ex.center && ex.center.distanceToSquared(p) < 900)) ex.update(t, dt, ex, ctx);
+  }
+  if (state !== 'loading') ui.drawMap(p.x, p.z, player.yaw);
+  if (composer && !vr) composer.render(dt);
+  else renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer?.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---- boot ---------------------------------------------------------------------------
+(async () => {
+  wireInput();
+  await nextFrame();
+  await build();
+  player.place(museum.spawn.x, museum.spawn.z, museum.spawn.yaw);
+  player.onStep = (v) => audio.footstep(v);
+  xrRig = new XRRig(renderer, player, scene, museum, findTarget);
+  xrRig.onSelectExhibit = (ex) => { if (ex.sound) audio.play(ex.sound); };
+  $('loading').classList.add('hidden');
+  $('start-actions').classList.remove('hidden');
+  state = 'intro';
+  setupVR();
+  // ?at=x,z,yaw  jumps straight in (handy for screenshots and sharing a spot)
+  if (params.has('at')) {
+    const [x, z, yaw = 0] = params.get('at').split(',').map(Number);
+    player.place(x, z, yaw);
+    if (params.has('pitch')) player.look(0, -Number(params.get('pitch')));
+    setOverlay(false);
+    state = 'playing';
+    input.enabled = true;
+  }
+  renderer.setAnimationLoop(tick);
+  window.__museum = { museum, player, renderer, scene, openPanel, findTarget };
+})();

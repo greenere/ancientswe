@@ -1,0 +1,11 @@
+{
+  "name": "ancient-swe-museum",
+  "version": "1.0.0",
+  "description": "A walkable 3D (and WebXR) archaeological museum of software engineering before AI coding.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}

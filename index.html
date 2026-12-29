@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Museum of Ancient Software Engineering</title>
+  <meta name="description" content="A walkable 3D archaeological museum of how humans wrote software before the machines did." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2303080d'/%3E%3Ctext x='32' y='44' font-family='Menlo' font-size='30' text-anchor='middle' fill='%237fe3ff'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- Title / pause screen -->
+  <section id="intro" class="overlay">
+    <div class="intro-card">
+      <p class="kicker">Year 2847 · Orbital Archive · High Mars Orbit</p>
+      <h1>Museum of Ancient<br />Software Engineering</h1>
+      <p class="lede">
+        For roughly two centuries, humans wrote every instruction for their machines <em>by hand</em>:
+        one character at a time, in dozens of quarrelsome languages, late at night, fuelled by a
+        bitter brown liquid. This station, built in the shape of the processors they programmed,
+        preserves what survived of that craft.
+      </p>
+      <div id="loading" class="loading">
+        <div class="bar"><span id="loadbar"></span></div>
+        <p id="loadmsg">Docking with the archive…</p>
+      </div>
+      <div id="start-actions" class="actions hidden">
+        <button id="enter" class="primary">Enter the Archive</button>
+        <span id="vr-slot"></span>
+      </div>
+      <div class="controls">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> stride</div>
+        <div><kbd>Mouse</kbd> look · <kbd>E</kbd> / <kbd>Click</kbd> examine artifact</div>
+        <div><kbd>M</kbd> floor plan · <kbd>N</kbd> sound · <kbd>Esc</kbd> pause</div>
+        <div class="touch-only">Touch: left thumb walks, right thumb looks, tap to examine</div>
+        <div class="vr-only">VR: left stick walks, right stick turns, trigger examines</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- In-world HUD -->
+  <div id="hud" class="hidden">
+    <div id="crosshair"></div>
+    <div id="prompt" class="hidden"><kbd>E</kbd> <span id="prompt-text">Examine</span></div>
+    <div id="hall-banner" class="hidden"><small id="hb-num"></small><strong id="hb-title"></strong><em id="hb-era"></em></div>
+    <canvas id="minimap" width="212" height="226"></canvas>
+    <div id="hud-hint"><kbd>M</kbd> map · <kbd>N</kbd> sound <span id="snd">on</span></div>
+    <button id="tap-examine" class="hidden">Examine</button>
+  </div>
+
+  <!-- Touch stick -->
+  <div id="stick"><div id="stick-knob"></div></div>
+
+  <!-- Curator's panel -->
+  <aside id="panel" class="hidden" aria-live="polite">
+    <button id="panel-close" aria-label="Close">×</button>
+    <p id="p-hall" class="kicker"></p>
+    <h2 id="p-title"></h2>
+    <p id="p-date" class="date"></p>
+    <dl class="meta">
+      <dt>Catalogue</dt><dd id="p-cat"></dd>
+      <dt>Provenance</dt><dd id="p-prov"></dd>
+    </dl>
+    <div id="p-body"></div>
+    <div id="p-widget"></div>
+    <p class="close-hint"><kbd>E</kbd> or <kbd>Esc</kbd> to return to the gallery</p>
+  </aside>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
