@@ -12,6 +12,20 @@ export class UI {
     this.mapMode = 1; // 0 off, 1 small, 2 big
     this.mapBase = null;
     $('panel-close').addEventListener('click', () => this.onClose?.());
+    this.fit();
+    window.addEventListener('resize', () => this.fit());
+  }
+
+  // Scale the interface with the window, so it keeps the same share of the screen at any
+  // window size or browser zoom (sizes in style.css are multiplied by --ui). Reading text
+  // in the curator panel shrinks less; phones keep the full size.
+  fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const k = w < 760 ? 1 : Math.min(w / 2016, h / 1150);
+    const root = document.documentElement.style;
+    root.setProperty('--ui', Math.min(1.15, Math.max(0.7, k)).toFixed(3));
+    root.setProperty('--ui-read', Math.min(1.1, Math.max(0.84, k)).toFixed(3));
+    this.mapBase = null; // redraw the minimap at its new size
   }
 
   setPrompt(ex, touch = false) {

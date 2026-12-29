@@ -25,7 +25,10 @@ const isTouch = matchMedia('(hover: none)').matches && 'ontouchstart' in window;
 // ---- renderer & scene -------------------------------------------------------------
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+// Render at the display's full sharpness, within a budget of about seven million pixels.
+// Browser zoom changes devicePixelRatio, so it is read again on every resize.
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(7.5e6 / (window.innerWidth * window.innerHeight)));
+renderer.setPixelRatio(pixelRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -260,9 +263,12 @@ function tick() {
 }
 
 window.addEventListener('resize', () => {
+  if (renderer.xr.isPresenting) return; // the headset sets its own size
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer?.setPixelRatio(renderer.getPixelRatio());
   composer?.setSize(window.innerWidth, window.innerHeight);
 });
 
