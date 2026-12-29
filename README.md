@@ -41,10 +41,14 @@ tablet, the page switches to touch controls.
 ## The station
 
 The archive is laid out like a processor. **The Ring** is an eleven-sided corridor, and ten halls
-plug into its outer facets like cores, numbered I to X clockwise. You arrive in **the Atrium** on the
-south facet, whose windows look down on Mars and across at Phobos. The Ring's floor carries twenty
-dated timeline plates and a line of travelling light. From the inner facet beside Hall X, a glass
-bridge crosses the void to **the Core**, a glass module floating at the centre of the ring.
+plug into its outer facets like cores, numbered I to X clockwise. Every join in the station is a
+docking passage with the same octagonal profile and a heavy collar where it meets each wall. Each
+hall docks to the Ring through a short tunnel with windows onto space. A trace of light in the
+hall's colour branches off the Ring's light track and runs through the tunnel into the hall. You
+arrive in **the Atrium**, through a wide docking gate on the south facet; its windows look down on
+Mars and across at Phobos. The Ring's floor carries twenty dated timeline plates and a line of
+travelling light. From the inner facet beside Hall X, a glass docking tube crosses the void to
+**the Core**, a glass module floating at the centre of the ring, with a gold trace leading in.
 
 Along the Ring's inner glass stands **the Long Handover**: ten artifacts from 1952 to c. 2031, one
 opposite each hall and dated to its era. Together they trace how the work passed from engineers to
@@ -121,7 +125,7 @@ vendor/three/         three.js and the addons used (VR button, room environment,
 
 Each hall module receives a `hall` and calls `hall.add()` with a three.js object and its curator
 text. In the ten halls, local `x` runs from −8 to 8 and `z` from −9 (the back wall, under the hall's
-title) to +4 (the door onto the Ring). Wall pieces hang at `x = ±7.84` or `z = −8.84`; keep floor
+title) to +4 (the front wall, where the tunnel to the Ring arrives). Wall pieces hang at `x = ±7.84` or `z = −8.84`; keep floor
 pieces clear of the doorway and of the hall's intro totem at (−5.7, 2.3). The Ring, Atrium and Core
 are custom halls with their own frames.
 

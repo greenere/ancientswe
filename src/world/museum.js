@@ -13,15 +13,19 @@ export const PLAN = {
   room: { hw: 8, front: 4, back: -9, h: 6 }, // hall-local frame; the door is in the front wall
   ringIn: 21.25, ringOut: 27.25, ringH: 6.2, glassStrip: 0.9,
   core: 9, coreH: 9.5, coreGlass: [2.4, 5.2],
-  bridgeFacet: 10, bridge: { w: 4, h: 3.6 },
-  door: { w: 4.4, h: 3.6 },
-  gate: { w: 7, h: 5 },
+  bridgeFacet: 10, bridge: { w: 4.0, h: 3.4, c: 0.8, t: 0.26 },
+  // each hall docks to the ring through a short tunnel with an octagonal profile:
+  // inner width w, height h, top corners chamfered by c; collars of thickness t at both ends
+  link: { len: 3.2, w: 5.0, h: 4.0, c: 0.9, t: 0.28 },
+  gate: { w: 7, h: 5, c: 1.3, t: 0.32 },
   atrium: { cz: 38, h: 8 },
 };
 // The atrium's floor plan in its own frame (front facet at z = -10.75).
 PLAN.atrium.poly = [[-7.73, -10.58], [-13.94, -0.91], [-13.94, 5], [-8, 11], [8, 11], [13.94, 5], [13.94, -0.91], [7.73, -10.58]];
 
 const WALL_T = 0.3;
+// the opening each tunnel cuts in the ring wall and in its hall's front wall
+const LINK_OPEN = { w: PLAN.link.w + 2 * PLAN.link.t, h: PLAN.link.h + PLAN.link.t };
 const pt = (v) => [v.x, v.z];
 
 export class Museum {
@@ -96,7 +100,7 @@ export class Museum {
       // only pieces that stand above the deck block the way (not the skirt under a doorway)
       if (p.solid && collide && p.ya <= 0.5 && p.yb > 0.3) this.colliders.push(obb(cx, cz, l / 2, WALL_T / 2, yaw));
       // light lines along the floor and under the ceiling
-      for (const [spec, y, need] of [[base, 0.09, p.ya <= 0 && (p.solid || p.sill)], [cove, h - 0.28, p.yb >= h - 0.01]]) {
+      for (const [spec, y, need] of [[base, 0.09, p.ya <= 0 && p.yb > 0.12 && (p.solid || p.sill)], [cove, h - 0.28, p.yb >= h - 0.01]]) {
         if (!spec || !need) continue;
         for (const [m, sgn] of [[spec.pos, 1], [spec.neg, -1]]) {
           if (!m) continue;
@@ -106,26 +110,6 @@ export class Museum {
       }
     }
     return { len, yaw, ux, uz, nx, nz, at };
-  }
-
-  // A glowing portal frame around an opening in a wall returned by wall().
-  portal(w, c, ow, oh, glowPos, glowNeg = glowPos) {
-    const [cx, cz] = w.at(c);
-    const d = WALL_T + 0.22, t = 0.22;
-    for (const s of [-1, 1]) {
-      const [jx, jz] = w.at(c + s * (ow / 2 + t / 2));
-      put(this.root, box(t, oh + t, d, M.frame), jx, (oh + t) / 2, jz, 0, w.yaw, 0);
-    }
-    put(this.root, box(ow + t * 2, t, d, M.frame), cx, oh + t / 2, cz, 0, w.yaw, 0);
-    for (const [m, sgn] of [[glowPos, 1], [glowNeg, -1]]) {
-      if (!m) continue;
-      const off = d / 2 + 0.005;
-      for (const s of [-1, 1]) {
-        const [jx, jz] = w.at(c + s * (ow / 2 + 0.03));
-        put(this.root, box(0.03, oh, 0.01, m), jx + w.nx * off * sgn, oh / 2, jz + w.nz * off * sgn, 0, w.yaw, 0);
-      }
-      put(this.root, box(ow + 0.06, 0.03, 0.01, m), cx + w.nx * off * sgn, oh + 0.03, cz + w.nz * off * sgn, 0, w.yaw, 0);
-    }
   }
 
   // Flat polygons for floors (facing up) and ceilings (facing down); holes allowed.
@@ -224,13 +208,17 @@ export class Hall {
       this.group.updateMatrixWorld(true);
     } else {
       // rooms plug into facet `slot` of the ring, door (local +z) facing the centre
-      const [nx, nz] = normal(def.slot), d = PLAN.ringOut + PLAN.room.front;
+      const [nx, nz] = normal(def.slot), d = PLAN.ringOut + PLAN.link.len + PLAN.room.front;
       this.group.position.set(nx * d, 0, nz * d);
       this.group.rotation.y = phi(def.slot) + Math.PI;
       this.group.updateMatrixWorld(true);
       const R = PLAN.room;
       this.polys.push([[-R.hw, R.front], [R.hw, R.front], [R.hw, R.back], [-R.hw, R.back]].map(([x, z]) => pt(this.toWorld(x, z))));
-      this.doorBox = new THREE.Box3().setFromCenterAndSize(this.toWorld(0, R.front, PLAN.door.h / 2), new THREE.Vector3(PLAN.door.w, PLAN.door.h, PLAN.door.w));
+      // the docking tunnel belongs to its hall (for the map, the banner and culling)
+      const L = PLAN.link, ow = LINK_OPEN.w / 2;
+      this.polys.push([[-ow, R.front + L.len], [ow, R.front + L.len], [ow, R.front], [-ow, R.front]].map(([x, z]) => pt(this.toWorld(x, z))));
+      const span = Math.max(LINK_OPEN.w, L.len + 0.6);
+      this.doorBox = new THREE.Box3().setFromCenterAndSize(this.toWorld(0, R.front + L.len / 2, LINK_OPEN.h / 2), new THREE.Vector3(span, LINK_OPEN.h, span));
       this.decorateRoom();
     }
   }
@@ -485,7 +473,7 @@ export function buildArchitecture(museum) {
     h.glowMat = neon(h.accent, 1.45);
   }
   buildRing(museum, rooms, byId);
-  for (const h of rooms) buildRoom(museum, h);
+  for (const h of rooms) { buildRoom(museum, h); buildLink(museum, h); }
   buildAtrium(museum, byId.lobby);
   buildCore(museum, byId.finale);
   buildTimeline(museum);
@@ -500,10 +488,8 @@ function buildRing(museum, rooms, byId) {
   ring.hole = inner;
   const white = M.glow, cyan = glow(0x7fe3ff, 2.2);
 
-  // floor: solid deck, then a strip of glass along the inner wall over open space
-  const glassEdge = ngon(P.ringIn + P.glassStrip);
-  museum.poly(outer, M.deck, 0, true, [glassEdge]);
-  museum.poly(glassEdge, M.window, -0.02, true, [ngon(P.ringIn)]);
+  // floor: solid deck from wall to wall
+  museum.poly(outer, M.deck, 0, true, [inner]);
   museum.poly(outer, M.hullCeiling, H, false, [inner]);
 
   // outer wall: one facet per hall, the Atrium gate on facet 0
@@ -511,12 +497,14 @@ function buildRing(museum, rooms, byId) {
     const a = outer[(k + SIDES - 1) % SIDES], b = outer[k];
     const room = rooms.find((r) => r.slot === k);
     if (k === 0) {
-      const w = museum.wall(a, b, P.atrium.h, [{ c: 8, w: P.gate.w, h: P.gate.h }], { pos: M.hull, neg: M.hull }, { base: { pos: white, neg: white }, cove: { neg: white } });
-      museum.portal(w, 8, P.gate.w, P.gate.h, white);
+      const G = openingOf(P.gate);
+      const w = museum.wall(a, b, P.atrium.h, [{ c: 8, w: G.w, h: G.h }], { pos: M.hull, neg: M.hull }, { base: { pos: white, neg: white }, cove: { neg: white } });
       byId.lobby.gateWall = w;
+      // the Atrium's gate: a deep docking collar, as wide as a hangar door
+      const lobby = byId.lobby, gf = frameOf(museum, lobby.group);
+      dockCollar(museum, gf, P.gate, -(P.atrium.cz - P.ringOut), WALL_T + 0.7, white);
     } else if (room) {
-      const w = museum.wall(a, b, H, [{ c: 8, w: P.door.w, h: P.door.h }], { pos: M.hull, neg: room.wallMat }, { base: { pos: white, neg: room.glowMat }, cove: { pos: cyan, neg: room.glowMat } });
-      museum.portal(w, 8, P.door.w, P.door.h, room.glowMat);
+      const w = museum.wall(a, b, H, [{ c: 8, w: LINK_OPEN.w, h: LINK_OPEN.h }], { pos: M.hull, neg: M.hull }, { base: { pos: white }, cove: { pos: cyan } });
       room.doorWall = w;
     }
   }
@@ -527,15 +515,15 @@ function buildRing(museum, rooms, byId) {
     const L = halfSide(P.ringIn) * 2;
     let ops = [{ c: L / 2, w: L - 1.0, y0: 0.15, h: 5.4, glass: true, mullion: 2.3 }];
     if (k === P.bridgeFacet) {
-      const bw = P.bridge.w;
+      const bw = openingOf(P.bridge).w, bh = openingOf(P.bridge).h;
       ops = [
         { c: (0.5 + L / 2 - bw / 2 - 0.5) / 2, w: L / 2 - bw / 2 - 1.0, y0: 0.15, h: 5.4, glass: true },
-        { c: L / 2, w: bw, h: P.bridge.h },
+        { c: L / 2, w: bw, h: bh },
         { c: L - (0.5 + L / 2 - bw / 2 - 0.5) / 2, w: L / 2 - bw / 2 - 1.0, y0: 0.15, h: 5.4, glass: true },
       ];
     }
-    const w = museum.wall(a, b, H, ops, { pos: M.hull, neg: M.hull }, { y0: -2.2, cove: { neg: cyan } });
-    if (k === P.bridgeFacet) { museum.portal(w, L / 2, P.bridge.w, P.bridge.h, white); museum.bridgeWall = w; }
+    const w = museum.wall(a, b, H, ops, { pos: M.hull, neg: M.hull }, { y0: -2.2, base: { neg: white }, cove: { neg: cyan } });
+    if (k === P.bridgeFacet) museum.bridgeWall = w;
   }
 
   // ribs at every corner: pillars against both walls joined by a lit ceiling beam
@@ -562,6 +550,7 @@ function buildRing(museum, rooms, byId) {
       g.fillStyle = gr; g.fillRect(x, 3, len, h - 6);
     }
   }, { repeat: [1, 1] });
+  PULSE.tex = pulseTex;
   const pulseMat = new THREE.MeshBasicMaterial({ map: pulseTex, color: new THREE.Color(0.6, 2.2, 3.0), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const lineMat = glow(0x3fb8ff, 0.9);
   let u = 0;
@@ -594,9 +583,138 @@ function buildRoom(museum, h) {
   museum.wall(W(-R.hw, R.front), W(-R.hw, R.back), R.h, [], walls, lines);
   museum.wall(W(R.hw, R.back), W(R.hw, R.front), R.h, [], walls, lines);
   museum.wall(W(-R.hw, R.back), W(R.hw, R.back), R.h, [], walls, lines);
+  // front wall, pierced by the docking tunnel
+  museum.wall(W(R.hw, R.front), W(-R.hw, R.front), R.h, [{ c: R.hw, w: LINK_OPEN.w, h: LINK_OPEN.h }], walls, lines);
   museum.poly(h.polys[0], M.deckDark, 0);
   museum.poly(h.polys[0], M.hullDark, R.h, false);
 }
+
+// ---- docking passages ----------------------------------------------------------------
+// Every join in the station (hall to ring, ring to Core, ring to Atrium) is a docking
+// passage with the same octagonal profile P: inner width w, height h, top corners
+// chamfered by c, collar thickness t. A collar's opening is a few centimetres narrower
+// than the passage behind it, so no two surfaces ever share a plane (they would flicker).
+const LIP = 0.06;
+const openingOf = (P) => ({ w: P.w + 2 * P.t, h: P.h + P.t }); // the hole it cuts in a wall
+const busApothem = () => (PLAN.ringIn + PLAN.glassStrip + PLAN.ringOut) / 2;
+
+// The profile (x across, y up), as the open arch above the floor.
+function linkArch(w, h, c) {
+  return [[-w / 2, 0], [-w / 2, h - c], [-w / 2 + c, h], [w / 2 - c, h], [w / 2, h - c], [w / 2, 0]];
+}
+
+// A collar: a thick ∩-shaped frame, rectangular outside, the arch inside.
+function collarGeometry(ow, oh, w, h, c, depth) {
+  const outline = [[-ow / 2, 0], [-ow / 2, oh], [ow / 2, oh], [ow / 2, 0], ...linkArch(w, h, c).reverse()];
+  const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  g.translate(0, 0, -depth / 2);
+  return g;
+}
+
+// Thin bars along the arch's edges, pushed `out` away from the passage's axis
+// (negative values stand them proud of the walls, into the passage).
+function archBars(parent, w, h, c, mat, z, thick = 0.05, depth = 0.06, out = 0) {
+  const pts = linkArch(w, h, c);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    const len = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0);
+    const nx = -Math.sin(a), ny = Math.cos(a); // left of the edge: away from the axis
+    put(parent, box(len, thick, depth, mat), (x0 + x1) / 2 + nx * out, (y0 + y1) / 2 + ny * out, z, 0, 0, a);
+  }
+}
+
+// A group in another object's pose, parented to the building (never culled with a hall).
+function frameOf(museum, obj) {
+  const g = new THREE.Group();
+  g.position.copy(obj.position);
+  g.rotation.copy(obj.rotation);
+  museum.root.add(g);
+  g.updateMatrixWorld(true);
+  return g;
+}
+
+// A collar through a wall at local z, with light around its mouth on both faces
+// and a plate over the floor seam beneath it.
+function dockCollar(museum, g, P, z, depth, trim) {
+  const O = openingOf(P), w = P.w - 2 * LIP, h = P.h - LIP, ow = O.w + 0.5;
+  put(g, new THREE.Mesh(collarGeometry(ow, O.h + 0.28, w, h, P.c, depth), M.frame), 0, 0, z);
+  for (const s of [-1, 1]) {
+    const v = g.localToWorld(new THREE.Vector3(s * (w + ow) / 4, 0, z));
+    museum.addOBB(obb(v.x, v.z, (ow - w) / 4, depth / 2, g.rotation.y));
+  }
+  for (const f of [-1, 1]) archBars(g, w, h, P.c, trim, z + f * (depth / 2 + 0.004), 0.03, 0.012, 0.045);
+  put(g, box(w, 0.02, depth + 0.1, M.frame), 0, 0.01, z);
+}
+
+// A passage along local z from z0 to z1 (both inside walls), in frame g; W maps local
+// (x, z) to world for the walls. Windows in its sides, or glass sides for a skywalk.
+function dockTube(museum, g, W, P, z0, z1, { trim, ring, glassSides = false, ribs = 2 }) {
+  const len = z1 - z0, mid = (z0 + z1) / 2, sideH = P.h - P.c;
+  const win = glassSides
+    ? [{ c: len / 2, w: len - 0.9, y0: 0.14, h: sideH - 0.12, glass: true, mullion: 2.4 }]
+    : [{ c: len / 2, w: len - 1.0, y0: 0.75, h: sideH - 0.35, glass: true }];
+  const X = P.w / 2 + WALL_T / 2, side = { pos: M.hull, neg: M.hull }, lines = { base: { pos: trim } };
+  museum.wall(W(-X, z1), W(-X, z0), sideH, win, side, lines);
+  museum.wall(W(X, z0), W(X, z1), sideH, win, side, lines);
+  // chamfers and ceiling, with a light strip down the middle
+  const th = 0.16;
+  for (const sg of [-1, 1]) {
+    const cx = sg * (P.w / 2 - P.c / 2), cy = P.h - P.c / 2;
+    put(g, box(P.c * Math.SQRT2 + 0.12, th, len, glassSides ? M.window : M.hull), cx + sg * 0.707 * th / 2, cy + 0.707 * th / 2, mid, 0, 0, -sg * Math.PI / 4);
+  }
+  put(g, box(P.w - 2 * P.c + 0.1, th, len, M.hull), 0, P.h + th / 2, mid);
+  put(g, box(0.08, 0.02, len - 0.8, glow(0xeaf6ff, 1.5)), 0, P.h - 0.012, mid);
+  // floor, with a belly of hull beneath it
+  const O = openingOf(P);
+  put(g, box(O.w, 0.1, len, M.deckDark), 0, -0.05, mid);
+  put(g, box(O.w + 0.3, 0.55, len - 0.2, M.hullDark), 0, -0.38, mid);
+  // rings of light to walk through; they brighten as you approach
+  for (let i = 1; i <= ribs; i++) {
+    const rib = new THREE.Group();
+    archBars(rib, P.w, P.h, P.c, ring, 0, 0.06, 0.08, -0.025);
+    rib.position.z = z0 + (len * i) / (ribs + 1);
+    g.add(rib);
+    g.updateMatrixWorld(true);
+    const c = rib.getWorldPosition(new THREE.Vector3());
+    rib.traverse((o) => { if (o.isMesh) aura(o, c, 0.35); });
+  }
+}
+
+// A trace of light on the floor from local z `from` to `to` (from > to), pulses flowing along it.
+function dockTrace(g, from, to, accent, lineMat) {
+  const tl = from - to, tm = (from + to) / 2;
+  put(g, box(0.05, 0.006, tl, lineMat), 0, 0.025, tm);
+  const geo = new THREE.PlaneGeometry(0.14, tl);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * (tl / 7), uv.getX(i)); // u runs from -> to
+  put(g, new THREE.Mesh(geo, linkPulseMat(accent)), 0, 0.03, tm, -Math.PI / 2, 0, 0);
+}
+
+// Hall h docks to the ring: a tunnel from its front wall to the ring's outer wall.
+function buildLink(museum, h) {
+  const R = PLAN.room, L = PLAN.link;
+  const g = frameOf(museum, h.group);
+  const W = (x, z) => pt(h.toWorld(x, z));
+  const z0 = R.front, z1 = R.front + L.len;
+  dockTube(museum, g, W, L, z0, z1, { trim: h.glowMat, ring: neon(h.accent, 1.0) });
+  const trim = neon(h.accent, 1.05), depth = WALL_T + 0.28;
+  dockCollar(museum, g, L, z0, depth, trim);
+  dockCollar(museum, g, L, z1, depth, trim);
+  // the hall's trace leaves the ring's bus line (local +z points at the centre)
+  dockTrace(g, PLAN.ringOut + L.len + R.front - (busApothem() + 0.12), R.front - 1.6, h.accent, h.glowMat);
+}
+
+const linkPulses = new Map();
+function linkPulseMat(accent) {
+  if (!linkPulses.has(accent)) {
+    linkPulses.set(accent, new THREE.MeshBasicMaterial({
+      map: PULSE.tex, color: new THREE.Color(accent).multiplyScalar(2.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+  }
+  return linkPulses.get(accent);
+}
+const PULSE = { tex: null };
 
 function buildAtrium(museum, hall) {
   const A = PLAN.atrium;
@@ -618,7 +736,8 @@ function buildAtrium(museum, hall) {
   // floor, and a ceiling with an oculus over the statue
   const oc = [];
   for (let i = 0; i < 48; i++) { const t = (i / 48) * Math.PI * 2; const v = hall.toWorld(Math.cos(t) * 3.4, Math.sin(t) * 3.4); oc.push([v.x, v.z]); }
-  museum.poly(P, M.deck, 0);
+  const front = -(A.cz - PLAN.ringOut);
+  museum.poly(A.poly.map(([x, z], i) => pt(hall.toWorld(x, i === 0 || i === n - 1 ? front : z))), M.deck, 0);
   museum.poly(P, M.hullCeiling, A.h, false, [oc]);
   const c = hall.toWorld(0, 0);
   const ringG = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.05, 8, 96), glow(0xd8f4ff, 2.4));
@@ -629,24 +748,18 @@ function buildAtrium(museum, hall) {
 function buildCore(museum, hall) {
   const P = PLAN;
   const poly = ngon(P.core);
-  // the bridge from the ring to the Core
-  const k = P.bridgeFacet, [nx, nz] = normal(k);
-  const r0 = P.core, r1 = P.ringIn, bw = P.bridge.w, bh = P.bridge.h + 0.4;
-  const tx = -nz, tz = nx; // tangent
-  const corner = (r, s) => [nx * r + tx * s * bw / 2, nz * r + tz * s * bw / 2];
-  const bridge = [corner(r0, -1), corner(r1, -1), corner(r1, 1), corner(r0, 1)];
-  hall.polys = [poly, bridge];
-  museum.poly(bridge, M.deck, 0);
-  museum.poly(bridge, M.hullDark, bh, false);
-  const bmid = (r0 + r1) / 2, blen = r1 - r0;
-  const byaw = phi(k);
-  put(museum.root, box(bw + 0.4, 0.5, blen, M.hull), nx * bmid, -0.27, nz * bmid, 0, byaw, 0);
-  put(museum.root, box(bw + 0.4, 0.3, blen, M.hull), nx * bmid, bh + 0.17, nz * bmid, 0, byaw, 0);
-  for (const s of [-1, 1]) {
-    const a = corner(r1, s), b = corner(r0, s);
-    museum.wall(s < 0 ? a : b, s < 0 ? b : a, bh, [{ c: blen / 2, w: blen - 0.4, y0: 0.1, h: bh - 0.1, glass: true, mullion: 2.0 }], M.frame, {});
-    put(museum.root, box(0.04, 0.02, blen, glow(0x7fe3ff, 2.2)), (a[0] + b[0]) / 2 - tx * s * 0.2, 0.02, (a[1] + b[1]) / 2 - tz * s * 0.2, 0, byaw, 0);
-  }
+  // the bridge: a glass docking tube from the ring's inner wall to the Core. The Core's
+  // frame has local +z pointing along the bridge facet's normal, out towards the ring.
+  const k = P.bridgeFacet, B = P.bridge, BO = openingOf(B);
+  const W = (x, z) => pt(hall.toWorld(x, z));
+  const z0 = P.core, z1 = P.ringIn;
+  hall.polys = [poly, [[-BO.w / 2, z0], [BO.w / 2, z0], [BO.w / 2, z1], [-BO.w / 2, z1]].map(([x, z]) => W(x, z))];
+  const gf = frameOf(museum, hall.group);
+  const gold = neon('#f2c46d', 0.8);
+  dockTube(museum, gf, W, B, z0, z1, { trim: gold, ring: neon('#f2c46d', 0.9), glassSides: true, ribs: 4 });
+  dockCollar(museum, gf, B, z0, WALL_T + 0.28, gold);
+  dockCollar(museum, gf, B, z1, WALL_T + 0.28, gold);
+  dockTrace(gf, busApothem() - 0.12, P.coreGlass[1] + 0.3, '#f2c46d', glow(0xf2c46d, 1.2));
 
   // the Core: eleven glass facets, a glass floor ring, an oculus
   const L = halfSide(P.core) * 2;
@@ -654,9 +767,8 @@ function buildCore(museum, hall) {
   for (let i = 0; i < SIDES; i++) {
     const a = poly[(i + SIDES - 1) % SIDES], b = poly[i];
     let ops = [{ c: L / 2, w: L - 0.5, y0: 0.15, h: 7.9, glass: true }];
-    if (i === k) ops = [{ c: L / 2, w: bw, h: P.bridge.h }];
-    const w = museum.wall(a, b, P.coreH, ops, { pos: M.hull, neg: M.hull }, { y0: -1.2, cove: { pos: warm } });
-    if (i === k) museum.portal(w, L / 2, bw, P.bridge.h, white);
+    if (i === k) ops = [{ c: L / 2, w: BO.w, h: BO.h }];
+    museum.wall(a, b, P.coreH, ops, { pos: M.hull, neg: M.hull }, { y0: -1.2, cove: { pos: warm } });
   }
   const circle = (r, n = 64) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return [Math.cos(t) * r, Math.sin(t) * r]; });
   const [g0, g1] = P.coreGlass;
@@ -752,10 +864,10 @@ function buildSigns(museum, rooms) {
   });
   const mat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false, color: new THREE.Color(1.3, 1.3, 1.3) });
   rooms.forEach((h, i) => {
-    const geo = new THREE.PlaneGeometry(4.6, 1.15);
+    const geo = new THREE.PlaneGeometry(4.2, 1.05);
     const uv = geo.attributes.uv, u0 = (i % cols) / cols, v0 = 1 - (((i / cols) | 0) + 1) / rows;
     for (let j = 0; j < uv.count; j++) uv.setXY(j, u0 + uv.getX(j) / cols, v0 + uv.getY(j) / rows);
     const [nx, nz] = normal(h.slot), ap = PLAN.ringOut - WALL_T / 2 - 0.03;
-    put(museum.root, new THREE.Mesh(geo, mat), nx * ap, PLAN.door.h + 1.05, nz * ap, 0, phi(h.slot) + Math.PI, 0);
+    put(museum.root, new THREE.Mesh(geo, mat), nx * ap - Math.sin(phi(h.slot)) * 0.25, LINK_OPEN.h + 0.25 + 0.72, nz * ap - Math.cos(phi(h.slot)) * 0.25, 0, phi(h.slot) + Math.PI, 0);
   });
 }
