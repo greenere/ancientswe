@@ -1,7 +1,8 @@
 // HALL III: The Tongues (programming languages and their quarrels)
 import * as THREE from 'three';
 import { M } from '../world/materials.js';
-import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, vitrine, torus } from '../world/props.js';
+import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, vitrine, torus, rbox, limb, proximityNeon, atlasLabel } from '../world/props.js';
+import { mergeStatic } from '../world/merge.js';
 import { canvasTexture, FONT, textTexture, carvedTexture, drawWrapped, rng } from '../world/textures.js';
 
 export function build(hall) {
@@ -12,6 +13,9 @@ export function build(hall) {
   parenJar(hall);
   regexFrieze(hall);
   esoteric(hall);
+  familyTree(hall);
+  gotoSign(hall);
+  helloWorld(hall);
 }
 
 const LANGS = [
@@ -121,7 +125,7 @@ function tabsSpaces(hall) {
   // four space bars, stacked
   for (let i = 0; i < 4; i++) put(pans[1], box(0.22, 0.022, 0.05, keyMat), 0, -0.279 + i * 0.023, 0, 0, i * 0.15, 0);
   for (const [x, t] of [[-0.48, 'TABS'], [0.48, 'SPACES']]) {
-    const lt = textTexture(t, { w: 256, h: 64, size: 40, color: '#2a2622', font: FONT.sans, weight: '700', letterSpacing: 6 });
+    const lt = textTexture(t, { w: 256, h: 64, size: 40, color: '#d6dbe0', font: FONT.sans, weight: '700', letterSpacing: 6 });
     put(o, plane(0.22, 0.055, new THREE.MeshStandardMaterial({ map: lt, transparent: true })), x * 0.8, 0.7, 0.301);
   }
   hall.add({
@@ -251,6 +255,194 @@ function esoteric(hall) {
       'Not every language was meant to be useful. Engineers also built <em>esoteric</em> languages, as jokes, puzzles and art. Their existence suggests that programming was, for many of its practitioners, a form of play.',
       'The first inscription is in Brainfuck, which has only eight commands, each a single symbol. The second is LOLCODE, modelled on the captions of internet cat pictures. The third is in Whitespace, whose programs consist only of spaces, tabs and line breaks; the curators assure visitors that the blank space in brackets is a complete, working program.',
       'The most extreme, Malbolge (1998), was designed to be nearly impossible to write in. Its first working program was not written by a human at all: it was found two years later by a search program. Historians now regard this as an omen.',
+    ],
+  });
+}
+
+// ---- The family tree (centre piece) --------------------------------------------------
+// [name, year, bearing in degrees, influences]. Height is time; the crown widens with it.
+const TREE = [
+  ['FORTRAN', 1957, 185, []], ['LISP', 1958, 25, []], ['COBOL', 1959, 125, []],
+  ['ALGOL', 1960, 255, ['FORTRAN']], ['BASIC', 1964, 160, ['FORTRAN', 'ALGOL']],
+  ['Simula', 1967, 292, ['ALGOL']], ['Pascal', 1970, 214, ['ALGOL']],
+  ['C', 1972, 262, ['ALGOL']], ['Smalltalk', 1972, 322, ['Simula', 'LISP']],
+  ['ML', 1973, 52, ['LISP']], ['SQL', 1974, 140, []], ['Scheme', 1975, 15, ['LISP', 'ALGOL']],
+  ['Objective-C', 1984, 315, ['C', 'Smalltalk']], ['C++', 1985, 272, ['C', 'Simula']],
+  ['Perl', 1987, 198, ['C']], ['Haskell', 1990, 70, ['ML']], ['Python', 1991, 222, ['C']],
+  ['PHP', 1995, 182, ['Perl']], ['Java', 1995, 285, ['C++', 'Objective-C']],
+  ['Ruby', 1995, 320, ['Perl', 'Smalltalk']], ['JavaScript', 1995, 356, ['Scheme', 'Java']],
+  ['C#', 2000, 265, ['Java', 'C++']], ['Scala', 2004, 88, ['Java', 'Haskell']],
+  ['Go', 2009, 238, ['C', 'Pascal']], ['TypeScript', 2012, 352, ['JavaScript', 'C#']],
+  ['Swift', 2014, 308, ['Objective-C']], ['Rust', 2015, 108, ['C++', 'Haskell']],
+  ['Kotlin', 2016, 280, ['Java', 'Scala']],
+];
+
+function familyTree(hall) {
+  const o = new THREE.Group();
+  const accent = hall.accent;
+  // dais: a graphite drum with a lit rim
+  put(o, cyl(1.56, 1.62, 0.12, M.plinthBody, 72), 0, 0.06, 0);
+  put(o, cyl(1.5, 1.5, 0.004, M.plinthDark, 72), 0, 0.122, 0);
+  put(o, new THREE.Mesh(new THREE.RingGeometry(1.5, 1.54, 96), proximityNeon(accent, 1.3, 0.3)), 0, 0.126, 0, -Math.PI / 2, 0, 0);
+
+  // labels share one atlas: names and years
+  const COLS = 4, ROWS = 8, CW = 256, CH = 64;
+  const YEARS = [1960, 1980, 2000];
+  const atlas = canvasTexture(COLS * CW, ROWS * CH, (c) => {
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    TREE.forEach(([name, yr], i) => {
+      const x = (i % COLS) * CW + CW / 2, y = ((i / COLS) | 0) * CH;
+      c.font = `600 34px ${FONT.display}`; c.fillStyle = '#f4f2ff'; c.fillText(name, x, y + 25);
+      c.font = `500 20px ${FONT.mono}`; c.fillStyle = '#c3b9f5'; c.fillText(String(yr), x, y + 53);
+    });
+    YEARS.forEach((yr, k) => {
+      const i = TREE.length + k, x = (i % COLS) * CW + CW / 2, y = ((i / COLS) | 0) * CH;
+      c.font = `500 26px ${FONT.mono}`; c.fillStyle = '#9d92d8'; c.fillText(`— ${yr} —`, x, y + 32);
+    });
+  });
+  const labelMat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false });
+  const nodeMat = proximityNeon(accent, 1.25, 0.55);
+  const edgeMat = proximityNeon(accent, 0.55, 0.45);
+
+  const tree = new THREE.Group();
+  tree.position.y = 0.12;
+  o.add(tree);
+  const Y = (yr) => 0.3 + (yr - 1957) * 0.038;
+  const R = (yr) => 0.3 + ((yr - 1957) / 59) * 0.95;
+  const P = {}, A = {};
+  for (const [name, yr, deg] of TREE) {
+    const a = THREE.MathUtils.degToRad(deg), r = R(yr);
+    P[name] = [Math.sin(a) * r, Y(yr), Math.cos(a) * r];
+    A[name] = a;
+  }
+  // the spine of time, ringed every twenty years
+  const top = Y(2019);
+  put(tree, cyl(0.022, 0.045, top, M.darkMetal, 16), 0, top / 2, 0);
+  limb(tree, [0, 0.02, 0], [0, top, 0], 0.008, edgeMat, 6);
+  YEARS.forEach((yr, k) => {
+    put(tree, torus(0.07, 0.008, nodeMat, 6, 28), 0, Y(yr), 0, Math.PI / 2, 0, 0);
+    for (const ry of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const l = atlasLabel(0.26, 0.065, labelMat, TREE.length + k, COLS, ROWS);
+      put(tree, l, Math.sin(ry) * 0.075, Y(yr) + 0.06, Math.cos(ry) * 0.075, 0, ry, 0);
+    }
+  });
+  put(tree, sph(0.05, nodeMat, 16, 12), 0, top, 0);
+  // influences, and the roots that grow straight from the spine
+  for (const [name, yr, , parents] of TREE) {
+    if (!parents.length) limb(tree, [0, P[name][1], 0], P[name], 0.0065, edgeMat, 5);
+    for (const p of parents) limb(tree, P[p], P[name], 0.0065, edgeMat, 5);
+  }
+  TREE.forEach(([name], i) => {
+    put(tree, sph(0.04, nodeMat, 14, 10), ...P[name]);
+    // older names sit nearer the spine, so they are set a little smaller
+    const k = (TREE[i][1] - 1957) / 59, w = 0.32 + 0.18 * k;
+    const l = atlasLabel(w, w / 4, labelMat, i, COLS, ROWS);
+    put(tree, l, P[name][0] + Math.sin(A[name]) * 0.03, P[name][1] + 0.045 + w / 8, P[name][2] + Math.cos(A[name]) * 0.03, 0, A[name], 0);
+  });
+  mergeStatic(tree, () => false);
+
+  hall.add({
+    id: 'family-tree', object: o, pos: [0, -3.2], field: false, merge: true, keep: [tree],
+    title: 'The Family Tree of Tongues', date: 'Lineage sculpture, 28 languages, 1957 – 2016 CE',
+    provenance: 'Assembled from the languages\' own accounts of their ancestry',
+    short: 'Height is time. Every line is an influence: a language borrowing the ideas, the syntax or the mistakes of an older one.',
+    long: [
+      'Programming languages were not invented from nothing. Each borrowed from its predecessors, and engineers traced their lineages as carefully as any royal house. This sculpture follows twenty-eight of the most influential, rising from 1957 at the base to 2016 at the crown.',
+      'Two great roots carry most of the weight. ALGOL, designed by an international committee around 1960, passed its block structure to Pascal, C and, through them, to nearly every mainstream language that followed. LISP, from 1958, seeded the functional family: Scheme, ML, Haskell and, by marriage, JavaScript.',
+      'The branches cross constantly. Java took its syntax from C++ and its manners from Smalltalk. JavaScript borrowed the look of Java and the soul of Scheme. TypeScript, a later graft, added the type system its parent had refused for seventeen years.',
+      'NOTE: The tree turns slowly so that every name passes the visitor in turn. Several factions have petitioned the museum to place their language higher. Height is time, and time is not negotiable.',
+    ],
+    update(t) { tree.rotation.y = t * 0.035; },
+  });
+}
+
+// ---- GOTO considered harmful --------------------------------------------------------
+function gotoSign(hall) {
+  const o = new THREE.Group();
+  put(o, rbox(0.56, 0.14, 0.56, 0.025, M.stone), 0, 0.07, 0);
+  put(o, cyl(0.028, 0.032, 2.3, M.steel, 16), 0, 1.25, 0);
+  put(o, sph(0.034, M.steel, 12, 8), 0, 2.41, 0);
+  const face = canvasTexture(512, 512, (c, w, h) => {
+    c.fillStyle = '#f2efe8'; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#c3241c'; c.lineWidth = 50; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 28, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#1b1b1b'; c.font = `700 122px ${FONT.sans}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('GOTO', w / 2, h / 2 + 6);
+    c.strokeStyle = 'rgba(195,36,28,0.94)'; c.lineWidth = 44;
+    c.beginPath(); c.moveTo(w * 0.2, h * 0.2); c.lineTo(w * 0.8, h * 0.8); c.stroke();
+  });
+  const sign = new THREE.Group();
+  sign.position.set(0, 2.02, 0.05);
+  o.add(sign);
+  put(sign, cyl(0.35, 0.35, 0.022, M.steel, 48), 0, 0, 0, Math.PI / 2, 0, 0);
+  put(sign, new THREE.Mesh(new THREE.CircleGeometry(0.348, 48), new THREE.MeshStandardMaterial({ map: face, roughness: 0.42, metalness: 0.05 })), 0, 0, 0.0115);
+  const plate = textTexture('CONSIDERED HARMFUL', { w: 768, h: 192, size: 64, weight: '700', color: '#1b1b1b', bg: '#f2efe8', letterSpacing: 4 });
+  put(o, box(0.66, 0.17, 0.016, M.steel), 0, 1.58, 0.05);
+  put(o, plane(0.64, 0.155, new THREE.MeshStandardMaterial({ map: plate, roughness: 0.45 })), 0, 1.58, 0.059);
+  for (const y of [1.58, 1.88, 2.16]) put(o, box(0.09, 0.035, 0.07, M.darkMetal), 0, y, 0.02);
+  hall.add({
+    id: 'goto', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    title: 'Go To Statement Considered Harmful', date: 'Street sign, after a letter by Edsger W. Dijkstra, March 1968 CE',
+    provenance: 'Origin unknown; the curators suspect a student union',
+    short: 'One statement let a program jump to any line it liked. Dijkstra argued that it turned code into a maze, and a generation of languages took the sign to heart.',
+    long: [
+      'Early languages had a statement called <code>GOTO</code>, which sent the program to any other line. It was simple and powerful, and programs built from it grew into tangles their own authors could not follow. Engineers called the result <em>spaghetti code</em>.',
+      'In March 1968 the <em>Communications of the ACM</em> printed a letter from Edsger W. Dijkstra arguing that "the quality of programmers is a decreasing function of the density of go to statements in the programs they produce." The editor, Niklaus Wirth, gave it the headline on this sign.',
+      'The letter helped launch <em>structured programming</em>: loops, conditions and functions instead of jumps. "Considered harmful" became a genre of its own, attached to hundreds of later essays on everything from global variables to meetings, and eventually to an essay titled "\'Considered Harmful\' Essays Considered Harmful".',
+      'GOTO never quite died. It lived on in C and in the operating systems written in it, where engineers used it, a little sheepishly, to clean up after errors.',
+    ],
+  });
+}
+
+// ---- hello, world -------------------------------------------------------------------
+function helloWorld(hall) {
+  const { group, top } = caseOnPlinth(0.8, 0.62, 0.95, 0.42);
+  const greek = (c, x, y, w, rows, seed) => {
+    const r = rng(seed);
+    c.fillStyle = 'rgba(40,36,30,0.32)';
+    for (let i = 0; i < rows; i++) c.fillRect(x, y + i * 26, w * (i % 6 === 5 ? 0.45 + r() * 0.3 : 0.9 + r() * 0.1), 9);
+  };
+  const left = canvasTexture(512, 700, (c, w) => {
+    c.fillStyle = '#f1ecdf'; c.fillRect(0, 0, w, 700);
+    c.fillStyle = '#26221c'; c.textAlign = 'left';
+    c.font = `600 34px ${FONT.serif}`; c.fillText('CHAPTER 1:', 52, 120);
+    c.font = `italic 400 34px ${FONT.serif}`; c.fillText('A Tutorial Introduction', 52, 166);
+    greek(c, 52, 230, 400, 16, 7);
+    c.font = `400 22px ${FONT.serif}`; c.fillStyle = 'rgba(40,36,30,0.7)'; c.fillText('5', w / 2, 660);
+  });
+  const right = canvasTexture(512, 700, (c, w) => {
+    c.fillStyle = '#f1ecdf'; c.fillRect(0, 0, w, 700);
+    c.fillStyle = '#26221c';
+    c.font = `600 28px ${FONT.serif}`; c.fillText('1.1  Getting Started', 52, 84);
+    greek(c, 52, 116, 400, 6, 9);
+    c.font = `500 27px ${FONT.mono}`;
+    ['main()', '{', '    printf("hello, world\\n");', '}'].forEach((l, i) => c.fillText(l, 76, 318 + i * 38));
+    greek(c, 52, 500, 400, 5, 11);
+    c.font = `400 22px ${FONT.serif}`; c.fillStyle = 'rgba(40,36,30,0.7)'; c.fillText('6', w / 2, 660);
+  });
+  const book = new THREE.Group();
+  book.position.set(0, 0.07, 0.02);
+  book.rotation.x = -0.38;
+  top.add(book);
+  put(top, box(0.5, 0.05, 0.12, M.darkWood), 0, 0.025, 0.12);
+  put(top, box(0.5, 0.012, 0.32, M.darkWood), 0, 0.05, -0.02, -0.38, 0, 0);
+  const board = new THREE.MeshStandardMaterial({ color: 0xe6e2d8, roughness: 0.7 });
+  for (const s of [-1, 1]) {
+    const leaf = new THREE.Group();
+    leaf.rotation.z = s * -0.09;
+    book.add(leaf);
+    put(leaf, box(0.205, 0.006, 0.29, board), s * 0.105, 0, 0);
+    put(leaf, box(0.195, 0.016, 0.28, M.paper), s * 0.1, 0.011, 0);
+    put(leaf, plane(0.19, 0.27, new THREE.MeshStandardMaterial({ map: s < 0 ? left : right, roughness: 0.85 })), s * 0.1, 0.0195, 0, -Math.PI / 2, 0, 0);
+  }
+  hall.add({
+    id: 'hello-world', object: group, pos: [5.6, 2.2], rot: -2.35,
+    title: 'hello, world', date: 'Opening pages of a 1978 programming manual (facsimile)',
+    provenance: 'Lent by the Atrium, which keeps the stone version',
+    short: 'The first program almost every engineer wrote: two words printed to the screen, to prove that everything worked.',
+    long: [
+      'The tradition began in Bell Labs tutorials written by Brian Kernighan in the early 1970s. It was fixed in place by the 1978 book <em>The C Programming Language</em>, by Kernighan and Dennis Ritchie, whose first example printed <code>hello, world</code>: lower case, with a comma.',
+      'For half a century, learning any new language began the same way. If the greeting appeared, the tools were installed, the files were in the right place and the machine was listening. Engineers with thirty years of experience still wrote it first, out of habit and out of caution.',
+      'Collections of the program in hundreds of languages were among the first comparative studies of the field. The Atrium holds the museum\'s own, carved in stone.',
     ],
   });
 }

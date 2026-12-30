@@ -12,6 +12,8 @@ export function build(hall) {
   helm(hall);
   container(hall);
   dashboard(hall);
+  nines(hall);
+  cables(hall);
 }
 
 // ---- Server racks ---------------------------------------------------------------------
@@ -290,6 +292,91 @@ function dashboard(hall) {
       'Engineers watched their systems through <em>dashboards</em>: walls of live graphs showing traffic, errors, response times and resources. An operations room of the period glowed with them, day and night.',
       'This dashboard records the moment the database disk filled (bottom right, steadily rising all night). Requests collapse, errors spike, latency soars. In the corner, the public status indicator continues to report that all systems are operational, because updating it was somebody\'s manual job, and that somebody had just been paged.',
       'After each outage the team wrote a <em>postmortem</em>, ideally "blameless", recording what happened, why, and what would prevent it next time. The most common root cause in the archive is a change made by a human. The second most common is a certificate that expired.',
+    ],
+  });
+}
+
+// ---- The nines ----------------------------------------------------------------------
+function nines(hall) {
+  const o = new THREE.Group();
+  const W = 2.6, H = 1.72, y = 1.78;
+  put(o, rbox(W, H, 0.05, 0.01, M.darkMetal), 0, y, 0.025);
+  const ROWS = [['99%', 'two nines', '3.65 days'], ['99.9%', 'three nines', '8.77 hours'], ['99.99%', 'four nines', '52.6 minutes'], ['99.999%', 'five nines', '5.26 minutes'], ['99.9999%', 'six nines', '31.6 seconds']];
+  const tex = canvasTexture(2048, 1356, (c, w, h) => {
+    c.fillStyle = '#15181c'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(200,210,220,0.18)'; c.lineWidth = 4; c.strokeRect(30, 30, w - 60, h - 60);
+    c.textBaseline = 'middle';
+    c.fillStyle = '#e8ecef'; c.font = `600 92px ${FONT.display}`; c.letterSpacing = '18px';
+    c.fillText('THE NINES', 120, 150);
+    c.letterSpacing = '6px'; c.font = `500 34px ${FONT.display}`; c.fillStyle = 'rgba(200,210,220,0.6)';
+    c.fillText('AVAILABILITY', 120, 262); c.fillText('DOWNTIME ALLOWED PER YEAR', 1180, 262);
+    c.letterSpacing = '0px';
+    ROWS.forEach(([pct, name, down], i) => {
+      const yy = 380 + i * 178, five = i === 3;
+      c.fillStyle = 'rgba(200,210,220,0.14)'; c.fillRect(120, yy - 89, w - 240, 2);
+      if (five) { c.fillStyle = 'rgba(224,90,80,0.12)'; c.fillRect(120, yy - 87, w - 240, 174); }
+      c.fillStyle = five ? '#ff8a7a' : '#f1f3f5'; c.font = `600 104px ${FONT.mono}`; c.fillText(pct, 120, yy);
+      c.fillStyle = 'rgba(200,210,220,0.55)'; c.font = `italic 400 40px ${FONT.serif}`; c.fillText(name, 700, yy + 6);
+      c.fillStyle = five ? '#ff8a7a' : '#d8dde2'; c.font = `500 72px ${FONT.display}`; c.fillText(down, 1180, yy);
+    });
+  });
+  put(o, plane(W - 0.08, H - 0.08, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.32, roughness: 0.35, metalness: 0.5 })), 0, y, 0.051);
+  hall.add({
+    id: 'nines', object: o, pos: [-7.84, -3.0], rot: Math.PI / 2, wall: true, collide: false,
+    placard: { wall: true, x: 1.7, y: 1.3, z: 0.03 },
+    title: 'The Nines', date: 'Availability table, after a service-level agreement, c. 2005 – 2031 CE',
+    provenance: 'Engraved for an operations team that had promised five',
+    short: 'Reliability was counted in nines. Each extra nine cut the downtime a service was allowed by a factor of ten, and multiplied the cost of keeping the promise.',
+    long: [
+      'Online services promised their customers a level of <em>availability</em>: the share of time they would be working. Engineers spoke in nines. "Three nines", 99.9 per cent, allowed almost nine hours of downtime a year. "Five nines" allowed about five minutes.',
+      'Each nine was roughly ten times harder than the last. Five nines meant no maintenance windows, machines in several places at once, and people on call to respond within minutes, at any hour. Companies advertised nines they had never measured.',
+      'In the 2010s, engineers began to treat the gap between perfect and promised as an <em>error budget</em>: downtime that could be spent on risky changes. A team that had spent its budget stopped shipping features until reliability recovered. It was one of the few rules of the period that people actually followed, some of the time.',
+    ],
+  });
+}
+
+// ---- The patch panel ----------------------------------------------------------------
+function cables(hall) {
+  const o = new THREE.Group();
+  put(o, box(1.9, 1.75, 0.04, M.plinthDark), 0, 1.72, 0.02);
+  for (const x of [-0.86, 0.86]) put(o, box(0.05, 1.75, 0.06, M.darkMetal), x, 1.72, 0.05);
+  const UNITS = [2.35, 1.95, 1.55], PER = 24, x0 = -0.72, dx = 1.44 / (PER - 1);
+  const ports = canvasTexture(2048, 128, (c, w, h) => {
+    c.fillStyle = '#1d2024'; c.fillRect(0, 0, w, h);
+    for (let row = 0; row < 2; row++) for (let i = 0; i < PER; i++) {
+      const x = 72 + i * (w - 144) / (PER - 1), y = 34 + row * 60;
+      c.fillStyle = '#060708'; c.fillRect(x - 22, y - 18, 44, 34);
+      c.fillStyle = (i * 7 + row * 3) % 5 ? '#46e07a' : '#f0b340'; c.fillRect(x + 14, y - 24, 6, 4);
+    }
+  });
+  const portMat = new THREE.MeshStandardMaterial({ map: ports, emissive: 0xffffff, emissiveMap: ports, emissiveIntensity: 0.6, roughness: 0.5 });
+  for (const y of UNITS) {
+    put(o, box(1.62, 0.15, 0.07, M.darkMetal), 0, y, 0.075);
+    put(o, plane(1.56, 0.12, portMat), 0, y, 0.111);
+  }
+  const port = (u, i, row) => [x0 + i * dx, UNITS[u] + (row ? -0.03 : 0.03), 0.115];
+  const cols = [0x2f6fd6, 0xe8c22e, 0xd8443a, 0x3fae5a, 0x9aa1a8, 0xe07a2e].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
+  const r = rng(9001);
+  for (let k = 0; k < 54; k++) {
+    const u1 = (r() * 3) | 0, u2 = (r() * 3) | 0;
+    const a = port(u1, (r() * PER) | 0, r() > 0.5), b = port(u2, (r() * PER) | 0, r() > 0.5);
+    const low = Math.min(a[1], b[1]) - 0.12 - r() * r() * 0.85;
+    const mid = [(a[0] + b[0]) / 2 + (r() - 0.5) * 0.4, low, 0.2 + r() * 0.14];
+    tube(o, [a, [a[0], a[1] - 0.04, 0.16], mid, [b[0], b[1] - 0.04, 0.16], b], 0.0048, cols[(r() * cols.length) | 0], 36);
+    for (const p of [a, b]) put(o, box(0.022, 0.018, 0.03, M.whitePlastic), p[0], p[1], p[2] + 0.01);
+  }
+  const tag = textTexture('DO NOT UNPLUG', { w: 512, h: 128, size: 56, weight: '700', color: '#1a1a1a', bg: '#f2d23a' });
+  put(o, plane(0.16, 0.04, new THREE.MeshStandardMaterial({ map: tag, roughness: 0.7, side: THREE.DoubleSide })), -0.2, 1.22, 0.3, 0.1, 0, 0.18);
+  hall.add({
+    id: 'cables', object: o, pos: [7.84, -3.0], rot: -Math.PI / 2, wall: true, collide: false,
+    placard: { wall: true, x: 1.25, y: 1.3, z: 0.03 },
+    title: 'The Patch Panel', date: 'Network cabling from a server room, c. 2008 CE',
+    provenance: 'Removed intact. Nobody dared to unplug anything.',
+    short: 'Every cable was plugged in for a reason. Nobody remembered what the reason was.',
+    long: [
+      'Before networks were configured almost entirely in software, every connection between machines was a physical cable. Server rooms held patch panels of hundreds of ports, joined by short cables in colours that were supposed to follow a scheme.',
+      'Schemes eroded. Urgent changes made at night added cables that were never labelled or removed, until the panel became a woven mass engineers called <em>spaghetti</em>. Unplugging the wrong strand could take down a service on another continent.',
+      'Tidy cabling was a point of pride, and photographs of immaculate racks circulated among engineers the way pictures of gardens circulate among gardeners. This is not one of those racks.',
     ],
   });
 }

@@ -5,8 +5,10 @@
 import * as THREE from 'three';
 import { M, TEX, glow, neon } from './materials.js';
 import { put, box, plane, lightPool, lightBeam, contactShadow, block, cyl, rbox } from './props.js';
-import { canvasTexture, holoPlacardTexture, FONT, drawWrapped, curtainTexture } from './textures.js';
+import { canvasTexture, holoPlacardTexture, FONT, drawWrapped, wrapLines, curtainTexture } from './textures.js';
 import { mergeStatic } from './merge.js';
+import { bakeStation, wallShade } from './bake.js';
+import { assignReflectionLayers } from './reflect.js';
 import { obb, obbFromRect, inPoly, SIDES, STEP, phi, normal, ngon, halfSide } from './geom.js';
 
 export const PLAN = {
@@ -38,6 +40,7 @@ export class Museum {
     this.exhibits = [];
     this.halls = [];
     this.updaters = [];
+    this.lightLines = []; // light strips, for the station bake: {kind, a, b, n, color}
     this.spawn = { x: 0, z: 0, yaw: 0 };
   }
 
@@ -106,6 +109,11 @@ export class Museum {
           if (!m) continue;
           const off = WALL_T / 2 + 0.012;
           put(this.root, box(l, 0.035, 0.024, m), cx + nx * off * sgn, y, cz + nz * off * sgn, 0, yaw, 0);
+          const [sx, sz] = at(p.s), [ex, ez] = at(p.e);
+          this.lightLines.push({
+            kind: spec === base ? 'base' : 'cove', color: m.color, n: [nx * sgn, nz * sgn],
+            a: [sx + nx * off * sgn, sz + nz * off * sgn], b: [ex + nx * off * sgn, ez + nz * off * sgn],
+          });
         }
       }
     }
@@ -119,6 +127,7 @@ export class Museum {
     const geo = new THREE.ShapeGeometry(sh, 1);
     const uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
+    if (!up) mat = { [M.hullCeiling.uuid]: M.ceilingLit, [M.hullDark.uuid]: M.ceilingDarkLit }[mat.uuid] ?? mat;
     const m = new THREE.Mesh(geo, mat);
     m.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
     m.position.y = y;
@@ -157,6 +166,7 @@ export class Museum {
         this.addOBB(obb(c.x, c.z, sz.x / 2 + 0.05, sz.z / 2 + 0.05, yaw));
       }
     }
+    bakeStation(this);
     this.batch();
   }
 
@@ -175,6 +185,7 @@ export class Museum {
     const hallGroups = new Set(this.halls.map((h) => h.group));
     mergeStatic(this.root, (o) => hallGroups.has(o) || skip.has(o));
     for (const h of this.halls) mergeStatic(h.group, (o) => skip.has(o));
+    assignReflectionLayers(this.root);
     this.stats = { meshesBefore: before, meshesAfter: this.meshCount() };
   }
 
@@ -273,14 +284,22 @@ export class Hall {
       for (const p of this.intro) { y = drawWrapped(c, p, 48, y, w - 96, 37) + 20; }
     });
     const totem = new THREE.Group();
-    put(totem, cyl(0.42, 0.5, 0.08, M.frame, 32), 0, 0.04, 0);
-    put(totem, cyl(0.36, 0.36, 0.012, glowA, 32), 0, 0.086, 0);
+    const edge = neon(accent, 0.85); // below the bloom threshold: it stands in plain view of the door, and is read up close
+    // projector pad: graphite drum, a thin lit rim and a soft glow in the lens, not a solid disc
+    put(totem, cyl(0.42, 0.5, 0.08, M.plinthBody, 40), 0, 0.04, 0);
+    const rim = new THREE.Mesh(new THREE.RingGeometry(0.335, 0.36, 48), edge);
+    put(totem, rim, 0, 0.082, 0, -Math.PI / 2, 0, 0);
+    const lens = lightPool(0.34, new THREE.Color(accent), 0.35);
+    lens.position.y = 0.083;
+    totem.add(lens);
     put(totem, plane(1.1, 1.72, new THREE.MeshBasicMaterial({ map: intro })), 0, 1.25, 0);
-    for (const y of [0.385, 2.115]) put(totem, box(1.14, 0.018, 0.018, glowA), 0, y, 0);
-    for (const x of [-0.57, 0.57]) put(totem, box(0.018, 1.73, 0.018, glowA), x, 1.25, 0);
+    for (const y of [0.385, 2.115]) put(totem, box(1.14, 0.018, 0.018, edge), 0, y, 0);
+    for (const x of [-0.57, 0.57]) put(totem, box(0.018, 1.73, 0.018, edge), x, 1.25, 0);
     put(totem, lightBeam(0.02, 0.4, 0.3, new THREE.Color(accent), 0.25), 0, 0.24, 0, Math.PI, 0, 0);
-    put(g, totem, -5.7, 0, 2.3, 0, 0.9, 0);
-    this.localCollider(-5.7, 2.3, 1.0, 1.0);
+    // just inside the door, left of the way in and turned toward it: the first thing a visitor
+    // reads on arrival, not something left behind their shoulder in the corner
+    put(g, totem, -2.5, 0, 2.0, 0, 0.62, 0);
+    this.localCollider(-2.5, 2.0, 1.0, 1.0);
 
     // A ring of light set into the ceiling.
     const H = R.h - 0.02, lm = glow(0xeaf6ff, 1.5);
@@ -289,6 +308,25 @@ export class Hall {
     put(g, box(x1 - x0, 0.03, 0.14, lm), 0, H, z1);
     put(g, box(0.14, 0.03, z1 - z0, lm), x0, H, (z0 + z1) / 2);
     put(g, box(0.14, 0.03, z1 - z0, lm), x1, H, (z0 + z1) / 2);
+
+    // A line in light high on the right-hand wall, above the exhibits.
+    if (this.quote) {
+      const [text, who] = this.quote;
+      const qt = canvasTexture(2560, 640, (c, w, h) => {
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = `300 74px ${FONT.display}`;
+        const lines = wrapLines(c, `“${text}”`, w - 260);
+        const lh = 96, top = h / 2 - ((lines.length - 1) * lh) / 2 - 40;
+        c.fillStyle = '#e6edf2';
+        lines.forEach((l, i) => c.fillText(l, w / 2, top + i * lh));
+        const y = top + (lines.length - 1) * lh + 104;
+        c.fillStyle = accent; c.fillRect(w / 2 - 60, y - 34, 120, 3);
+        c.font = `500 36px ${FONT.display}`; c.letterSpacing = '8px';
+        c.fillText(who.toUpperCase(), w / 2, y + 12);
+      });
+      const qm = new THREE.MeshBasicMaterial({ map: qt, transparent: true, depthWrite: false, color: new THREE.Color(0.82, 0.82, 0.82) });
+      put(g, plane(8.8, 2.2, qm), R.hw - 0.16, 4.2, -2.6, 0, -Math.PI / 2, 0);
+    }
   }
 
   // Register an oriented collider given in hall-local coordinates.
@@ -355,8 +393,11 @@ export class Hall {
         pg.position.set(p.x ?? (lb.max.x + 0.45), p.y ?? 1.45, p.z ?? (lb.max.z + 0.02));
       } else {
         // floor emitter projecting a floating caption
-        put(pg, cyl(0.15, 0.18, 0.06, M.frame, 24), 0, 0.03, 0);
-        put(pg, cyl(0.11, 0.11, 0.01, glowA, 24), 0, 0.065, 0);
+        put(pg, cyl(0.15, 0.18, 0.06, M.plinthBody, 28), 0, 0.03, 0);
+        put(pg, new THREE.Mesh(new THREE.RingGeometry(0.095, 0.115, 32), glowA), 0, 0.0615, 0, -Math.PI / 2, 0, 0);
+        const lens = lightPool(0.1, new THREE.Color(accent), 0.4);
+        lens.position.y = 0.062;
+        pg.add(lens);
         put(pg, aura(lightBeam(0.11, 0.03, 0.88, new THREE.Color(accent), 0.12), wc, 0.25), 0, 0.51, 0);
         const plate = new THREE.Group();
         put(plate, box(W + 0.02, Hh + 0.02, 0.012, M.frame), 0, 0, -0.008);
@@ -376,7 +417,7 @@ export class Hall {
       const w = size.x + 0.5, d = size.z + 0.5, cx = ctr.x, cz = ctr.z;
       const r = Math.max(size.x, size.z) * 0.6 + 0.35;
       // light pool, outline and curtain sleep until a visitor comes near (see AURA)
-      const pool = aura(lightPool(r, 0xeaf4ff, 0.07), wc, 0);
+      const pool = aura(lightPool(r, new THREE.Color(accent).lerp(new THREE.Color(0xffffff), 0.45), 0.045), wc, 0);
       pool.position.set(cx, 0.006, cz);
       holder.add(pool);
       if (def.field !== false) {
@@ -394,7 +435,11 @@ export class Hall {
       }
       // a small emitter in the ceiling marks every floor piece; a visible beam is opt-in
       const topY = (this.ceilingH || PLAN.room.h) - 0.05;
-      if (!this.custom && def.emitter !== false) put(holder, aura(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 20), glow(0xeaf6ff, 1.8)), wc, 0.3), cx, topY + 0.02, cz);
+      if (!this.custom && def.emitter !== false) {
+        const em = aura(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 20), glow(0xeaf6ff, 1.8)), wc, 0.3);
+        em.material.userData.noReflect = true; // a hot spot in the deck, 6 m below it
+        put(holder, em, cx, topY + 0.02, cz);
+      }
       if (def.beam) {
         const beam = lightBeam(0.1, r * 0.85, topY, 0xeaf4ff, 0.03);
         beam.position.set(cx, topY / 2, cz);
@@ -468,10 +513,14 @@ export function buildArchitecture(museum) {
   const byId = Object.fromEntries(museum.halls.map((h) => [h.id, h]));
   for (const h of rooms) {
     h.wallMat = new THREE.MeshStandardMaterial({
-      map: TEX.panel, color: new THREE.Color(0x262a31).lerp(new THREE.Color(h.accent), 0.13), roughness: 0.5, metalness: 0.2,
+      map: TEX.panel, normalMap: TEX.panelN, normalScale: new THREE.Vector2(0.8, 0.8),
+      color: new THREE.Color(0x262a31).lerp(new THREE.Color(h.accent), 0.13), roughness: 0.5, metalness: 0.2,
     });
     h.glowMat = neon(h.accent, 1.45);
+    wallShade(h.wallMat, { spill: new THREE.Color(h.accent), cove: PLAN.room.h - 0.28 });
   }
+  wallShade(M.hull);
+  wallShade(M.shell);
   buildRing(museum, rooms, byId);
   for (const h of rooms) { buildRoom(museum, h); buildLink(museum, h); }
   buildAtrium(museum, byId.lobby);
@@ -559,6 +608,7 @@ function buildRing(museum, rooms, byId) {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
     const cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2;
     put(museum.root, box(len + 0.05, 0.006, 0.05, lineMat), cx, 0.004, cz, 0, yaw, 0);
+    museum.lightLines.push({ kind: 'floor', a, b, n: [-(b[1] - a[1]) / len, (b[0] - a[0]) / len], color: lineMat.color });
     const geo = new THREE.PlaneGeometry(len, 0.16);
     const uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, u + uv.getX(i) * (len / 7));
@@ -682,8 +732,11 @@ function dockTube(museum, g, W, P, z0, z1, { trim, ring, glassSides = false, rib
 }
 
 // A trace of light on the floor from local z `from` to `to` (from > to), pulses flowing along it.
-function dockTrace(g, from, to, accent, lineMat) {
+function dockTrace(museum, g, from, to, accent, lineMat) {
   const tl = from - to, tm = (from + to) / 2;
+  const a = g.localToWorld(new THREE.Vector3(0, 0, from)), b = g.localToWorld(new THREE.Vector3(0, 0, to));
+  const n = new THREE.Vector3(1, 0, 0).transformDirection(g.matrixWorld);
+  museum.lightLines.push({ kind: 'floor', a: [a.x, a.z], b: [b.x, b.z], n: [n.x, n.z], color: lineMat.color });
   put(g, box(0.05, 0.006, tl, lineMat), 0, 0.025, tm);
   const geo = new THREE.PlaneGeometry(0.14, tl);
   const uv = geo.attributes.uv;
@@ -702,7 +755,7 @@ function buildLink(museum, h) {
   dockCollar(museum, g, L, z0, depth, trim);
   dockCollar(museum, g, L, z1, depth, trim);
   // the hall's trace leaves the ring's bus line (local +z points at the centre)
-  dockTrace(g, PLAN.ringOut + L.len + R.front - (busApothem() + 0.12), R.front - 1.6, h.accent, h.glowMat);
+  dockTrace(museum, g, PLAN.ringOut + L.len + R.front - (busApothem() + 0.12), R.front - 1.6, h.accent, h.glowMat);
 }
 
 const linkPulses = new Map();
@@ -759,7 +812,7 @@ function buildCore(museum, hall) {
   dockTube(museum, gf, W, B, z0, z1, { trim: gold, ring: neon('#f2c46d', 0.9), glassSides: true, ribs: 4 });
   dockCollar(museum, gf, B, z0, WALL_T + 0.28, gold);
   dockCollar(museum, gf, B, z1, WALL_T + 0.28, gold);
-  dockTrace(gf, busApothem() - 0.12, P.coreGlass[1] + 0.3, '#f2c46d', glow(0xf2c46d, 1.2));
+  dockTrace(museum, gf, busApothem() - 0.12, P.coreGlass[1] + 0.3, '#f2c46d', glow(0xf2c46d, 1.2));
 
   // the Core: eleven glass facets, a glass floor ring, an oculus
   const L = halfSide(P.core) * 2;

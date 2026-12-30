@@ -8,7 +8,7 @@ export class Input {
     this.enabled = false;
     this.touch = { active: false, stick: null, look: null, vec: { x: 0, z: 0 } };
     this.sensitivity = 0.0022;
-    this.handlers = { inspect: null, map: null, sound: null, lockChange: null, tap: null };
+    this.handlers = { inspect: null, map: null, sound: null, music: null, lockChange: null, tap: null };
 
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === dom;
@@ -26,6 +26,7 @@ export class Input {
       if (e.code === 'KeyE' || e.code === 'Enter') this.handlers.inspect?.(e);
       if (e.code === 'KeyM') this.handlers.map?.();
       if (e.code === 'KeyN') this.handlers.sound?.();
+      if (e.code === 'KeyB') this.handlers.music?.();
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));

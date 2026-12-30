@@ -1,7 +1,7 @@
 // HALL VII: Ceremonies of the Sprint (process, meetings, estimation)
 import * as THREE from 'three';
-import { M } from '../world/materials.js';
-import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, stickyNote, figure, mug } from '../world/props.js';
+import { M, glow } from '../world/materials.js';
+import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, stickyNote, figure, mug, tube, paperStack } from '../world/props.js';
 import { canvasTexture, FONT, textTexture, carvedTexture, drawWrapped, rng } from '../world/textures.js';
 
 export function build(hall) {
@@ -12,6 +12,8 @@ export function build(hall) {
   planningPoker(hall);
   gantt(hall);
   burndown(hall);
+  backlog(hall);
+  speakerphone(hall);
 }
 
 // ---- Kanban board --------------------------------------------------------------------
@@ -273,6 +275,92 @@ function burndown(hall) {
       'Agile teams worked in <em>sprints</em>, typically two weeks long, and tracked remaining work on a <em>burndown chart</em>. The ideal line descends steadily to zero on the final day.',
       'The real line here is characteristic of the corpus: flat for days, rising as new work is discovered, then plunging vertically on the last afternoon as unfinished tasks are moved to the next sprint, an act the period called "descoping".',
       'Each sprint ended with a <em>retrospective</em>, in which the team discussed what had gone wrong and agreed to improve. The next chart, in most surviving archives, looks the same.',
+    ],
+  });
+}
+
+// ---- The backlog --------------------------------------------------------------------
+function backlog(hall) {
+  const o = plinth(0.8, 0.8, 0.5);
+  const H = 3.0, S = 0.62, y0 = 0.5;
+  put(o, box(S, H, S, M.glass), 0, y0 + H / 2, 0);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) block(o, 0.022, H, 0.022, M.darkMetal, x * S / 2, y0, z * S / 2);
+  put(o, box(S + 0.05, 0.04, S + 0.05, M.darkMetal), 0, y0 + H + 0.02, 0);
+  // one card per ticket, settled in drifts as they were added
+  const n = 1500, r = rng(1412);
+  const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.125, 0.0016, 0.076), new THREE.MeshStandardMaterial({ roughness: 0.85 }), n);
+  const cols = ['#f3e27a', '#f7a8c4', '#9fd3f2', '#b7e59a', '#f2f0e6', '#f6c27a'].map((c) => new THREE.Color(c));
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const lim = S / 2 - 0.075;
+  for (let i = 0; i < n; i++) {
+    const y = y0 + 0.01 + (i / n) * (H - 0.06);
+    v.set((r() * 2 - 1) * lim, y, (r() * 2 - 1) * lim);
+    e.set((r() - 0.5) * 0.5, r() * Math.PI * 2, (r() - 0.5) * 0.5);
+    q.setFromEuler(e);
+    inst.setMatrixAt(i, m4.compose(v, q, one));
+    // older tickets, lower down, have yellowed
+    const c = cols[(r() * cols.length) | 0].clone().lerp(new THREE.Color('#c9b98a'), 0.45 * (1 - i / n));
+    inst.setColorAt(i, c);
+  }
+  o.add(inst);
+  const counter = textTexture('1,412 OPEN · 3 IN PROGRESS', { w: 1024, h: 96, size: 44, font: FONT.mono, weight: '500', color: '#ffd27a', bg: '#121212' });
+  put(o, plane(0.6, 0.056, new THREE.MeshBasicMaterial({ map: counter })), 0, 0.36, 0.4015);
+  hall.add({
+    id: 'backlog', object: o, pos: [-5.4, -5.6], rot: 0.5,
+    title: 'The Backlog', date: 'Every unfinished request of one team, c. 2018 CE',
+    provenance: 'Exported from the team\'s tracker in full and printed one ticket to a card',
+    short: 'Every idea, request and bug report a team had promised to get to. It only ever grew.',
+    long: [
+      'Teams kept a <em>backlog</em>: an ordered list of everything they might build, fix or investigate. Each sprint they took a few items from the top. Everyone else, all day, added new ones.',
+      'Items near the bottom were rarely read again. Some backlogs held thousands of tickets older than the engineers assigned to them. Now and then a manager declared "backlog bankruptcy", closed everything more than a year old, and felt lighter for about a week.',
+      'This column holds a single team\'s backlog, as recovered. The older tickets, at the bottom, have yellowed. The curators stopped printing when the column reached the height of the hall\'s lights.',
+    ],
+  });
+}
+
+// ---- The conference call ------------------------------------------------------------
+function speakerphone(hall) {
+  const o = new THREE.Group();
+  put(o, cyl(0.28, 0.32, 0.03, M.darkMetal, 32), 0, 0.015, 0);
+  put(o, cyl(0.045, 0.055, 0.72, M.darkMetal, 16), 0, 0.39, 0);
+  put(o, cyl(0.56, 0.56, 0.04, M.darkWood, 56), 0, 0.77, 0);
+  const top = 0.79;
+  const shell = new THREE.MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.45 });
+  const dev = new THREE.Group();
+  dev.position.set(0, top, 0);
+  dev.rotation.y = 0.4;
+  o.add(dev);
+  put(dev, cyl(0.085, 0.095, 0.045, shell, 32), 0, 0.0225, 0);
+  put(dev, cyl(0.06, 0.06, 0.004, M.black, 32), 0, 0.047, 0);
+  const red = glow(0xff2a1a, 2.4);
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    const arm = new THREE.Group();
+    arm.rotation.y = a;
+    dev.add(arm);
+    put(arm, box(0.17, 0.024, 0.075, shell), 0.12, 0.012, 0, 0, 0, -0.06);
+    put(arm, cyl(0.04, 0.042, 0.024, shell, 24), 0.205, 0.012, 0);
+    put(arm, sph(0.007, red, 8, 6), 0.215, 0.026, 0);
+  }
+  const lcd = textTexture('00:47:12', { w: 256, h: 64, size: 40, font: FONT.mono, weight: '500', color: '#9fe8b0', bg: '#0e1410' });
+  put(dev, plane(0.06, 0.015, new THREE.MeshBasicMaterial({ map: lcd })), 0, 0.0495, 0.03, -Math.PI / 2, 0, 0);
+  tube(o, [[0.2, top + 0.01, -0.12], [0.38, top + 0.005, -0.2], [0.555, top - 0.01, -0.22], [0.57, 0.5, -0.24], [0.5, 0.01, -0.3]], 0.004, M.black, 40);
+  // a mug gone cold, the agenda, the tent card
+  put(o, mug(M.whitePlastic), -0.3, top, 0.18);
+  const agenda = paperStack(0.21, 0.297, 0.006, M.paper);
+  agenda.position.set(0.2, top, 0.25); agenda.rotation.y = -0.3; o.add(agenda);
+  const tent = textTexture('Weekly Sync (recurring)', { w: 768, h: 192, size: 54, weight: '600', color: '#2a2a2a', bg: '#f3f1ea' });
+  const tm = new THREE.MeshStandardMaterial({ map: tent, roughness: 0.8 });
+  for (const s of [1, -1]) put(o, plane(0.24, 0.07, tm), -0.18, top + 0.032, -0.2 + s * 0.017, s * -0.5, s < 0 ? Math.PI : 0, 0);
+  hall.add({
+    id: 'speakerphone', object: o, pos: [5.9, 2.4], rot: -2.35,
+    title: 'The Conference Call', date: 'Three-legged speakerphone, c. 1995 – 2020 CE',
+    provenance: 'Recovered from the middle of a meeting-room table, still muted',
+    short: 'Teams spread across cities met through this device several times a day. Its most-used phrase was "Sorry, you go ahead."',
+    long: [
+      'This triangular speakerphone sat at the centre of meeting-room tables for a quarter of a century, so that colleagues in other offices could join by telephone. Its three microphones heard every corner of the room equally badly.',
+      'The calls had a liturgy of their own: "Who just joined?", "Can everyone see my screen?", "I think you\'re on mute", "Sorry, you go ahead", "Let\'s take this offline". Researchers have catalogued dozens of such formulae, most of them still in use when the devices were retired.',
+      'Many meetings recurred chiefly because they were already in the calendar. A saying of the period held that most of them could have been an email. The museum has recovered the email. It could have been nothing.',
     ],
   });
 }

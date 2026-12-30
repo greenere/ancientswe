@@ -1,8 +1,8 @@
 // HALL IV: The Hunt (debugging)
 import * as THREE from 'three';
 import { M, screenMat } from '../world/materials.js';
-import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, limb } from '../world/props.js';
-import { canvasTexture, FONT, textTexture, drawWrapped, screenTexture } from '../world/textures.js';
+import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, limb, paperStack } from '../world/props.js';
+import { canvasTexture, FONT, textTexture, drawWrapped, screenTexture, rng } from '../world/textures.js';
 
 export function build(hall, ctx) {
   firstBug(hall);
@@ -13,6 +13,8 @@ export function build(hall, ctx) {
   worksOnMyMachine(hall);
   heisenbug(hall, ctx);
   breakpoint(hall);
+  offByOne(hall);
+  coreDump(hall);
 }
 
 // ---- The first bug -----------------------------------------------------------------
@@ -67,7 +69,7 @@ function firstBug(hall) {
 // ---- The rubber duck -----------------------------------------------------------------
 function duck(hall) {
   const o = new THREE.Group();
-  put(o, cyl(0.42, 0.46, 1.05, M.plinth, 40), 0, 0.525, 0);
+  put(o, cyl(0.42, 0.46, 1.05, M.plinthBody, 40), 0, 0.525, 0);
   put(o, cyl(0.44, 0.44, 0.03, M.brass, 40), 0, 1.065, 0);
   const d = new THREE.Group();
   d.position.y = 1.08;
@@ -84,7 +86,7 @@ function duck(hall) {
     const wing = put(d, sph(0.05, y, 16, 12), -0.01, 0.1, s * 0.1); wing.scale.set(1.4, 0.6, 0.4);
   }
   hall.add({
-    id: 'duck', object: o, pos: [0, -1.4], rot: -Math.PI / 2 + 0.6,
+    id: 'duck', object: o, pos: [0, -3.2], rot: -Math.PI / 2 + 0.6,
     title: 'Rubber Duck', date: 'Debugging companion, popularised 1999 CE',
     provenance: 'Found on approximately one desk in five',
     short: 'Explain your code to the duck, line by line, and the bug will reveal itself. The duck never needed to answer.',
@@ -390,6 +392,115 @@ function breakpoint(hall) {
       'A <em>debugger</em> let an engineer run a program one step at a time and inspect every variable along the way. The fundamental gesture was the <em>breakpoint</em>: a mark beside a line, drawn as a red dot, that told the machine to pause when it got there.',
       'Here the program has stopped at line 43, marked by the yellow arrow, just before subtracting a coupon. An engineer would now hover over <code>sum</code>, discover it was a string rather than a number, and say something unprintable.',
       'Stepping through code line by line was slow, absorbing work. Some engineers loved it. Many preferred to print "here" (see the opposite wall).',
+    ],
+  });
+}
+
+// ---- The off-by-one -----------------------------------------------------------------
+function offByOne(hall) {
+  const o = new THREE.Group();
+  put(o, rbox(1.95, 0.12, 0.5, 0.02, M.plinthBody), 0, 0.06, 0);
+  put(o, box(1.9, 0.004, 0.45, M.plinthDark), 0, 0.122, 0);
+  const n = 10, gap = 0.18, x0 = -0.86, base = 0.124;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * gap;
+    put(o, box(0.05, 0.86, 0.05, M.wood), x, base + 0.43, 0);
+    put(o, new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.07, 4), M.wood), x, base + 0.895, 0, 0, Math.PI / 4, 0);
+  }
+  // nine spans between ten posts...
+  for (let i = 0; i < n - 1; i++) for (const y of [0.3, 0.64]) put(o, box(gap + 0.03, 0.045, 0.02, M.wood), x0 + (i + 0.5) * gap, base + y, 0.035);
+  // ...and the tenth, nailed to the last post with nothing to hold its other end
+  const last = x0 + (n - 1) * gap + 0.02, L = gap + 0.03;
+  for (const [y, a] of [[0.3, -1.05], [0.64, -0.62]]) {
+    put(o, box(L, 0.045, 0.02, M.wood), last + Math.cos(a) * L / 2, base + y + Math.sin(a) * L / 2, 0.035, 0, 0, a);
+  }
+  // the count along the front of the base, one short at the end
+  const strip = canvasTexture(2048, 96, (c, w, h) => {
+    c.fillStyle = '#16181c'; c.fillRect(0, 0, w, h);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `500 54px ${FONT.mono}`;
+    for (let i = 0; i <= n; i++) {
+      c.fillStyle = i < n ? '#d9dde2' : '#ff6a5c';
+      c.fillText(i < n ? String(i) : '10?', ((x0 + i * gap + 0.975) / 1.95) * w, h / 2 + 2);
+    }
+  });
+  put(o, plane(1.95, 0.09, new THREE.MeshStandardMaterial({ map: strip, roughness: 0.5 })), 0, 0.06, 0.2505);
+  const code = textTexture('for (i = 0; i <= 10; i++)', { w: 1024, h: 96, size: 52, font: FONT.mono, weight: '500', color: '#c9a45a' });
+  put(o, plane(0.78, 0.073, new THREE.MeshStandardMaterial({ map: code, transparent: true, roughness: 0.4, metalness: 0.6 })), -0.45, base + 0.002, 0.17, -Math.PI / 2, 0, 0);
+  hall.add({
+    id: 'off-by-one', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    title: 'The Off-by-One', date: 'Fencepost error, a specimen found in every era',
+    provenance: 'Built to specification. The specification was wrong by one.',
+    short: 'A fence of ten sections needs eleven posts. Engineers miscounted boundaries like this so often that the mistake had its own name.',
+    long: [
+      'Build a straight fence 100 metres long with a post every 10 metres and you need 11 posts, not 10. This trap, the <em>fencepost error</em>, was the most common counting mistake in programming, and it had a cousin in every loop: start at 0 or at 1? Stop before the last item, or on it?',
+      'Most languages counted from zero, so the tenth item of a list was item 9. Writing <code>&lt;=</code> where <code>&lt;</code> was meant reached one item past the end. In some languages that was an error; in others the program quietly read whatever happened to lie next in memory, which was how several of the period\'s worst security flaws began.',
+      'Engineers liked to say that there were only two hard problems in computer science: cache invalidation, naming things, and off-by-one errors.',
+    ],
+  });
+}
+
+// ---- Core dump ----------------------------------------------------------------------
+function coreDump(hall) {
+  const o = new THREE.Group();
+  const W = 0.62, D = 0.46;
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    put(o, cyl(0.012, 0.012, 0.64, M.steel, 8), x * (W / 2 - 0.02), 0.4, z * (D / 2 - 0.02));
+    put(o, sph(0.034, M.black, 10, 8), x * (W / 2 - 0.02), 0.034, z * (D / 2 - 0.02));
+  }
+  put(o, box(W, 0.02, D, M.steel), 0, 0.14, 0);
+  put(o, box(W, 0.02, D, M.steel), 0, 0.7, 0);
+  for (const s of [-1, 1]) {
+    put(o, box(W, 0.012, 0.012, M.steel), 0, 0.76, s * (D / 2 - 0.02));
+    put(o, box(0.012, 0.012, D, M.steel), s * (W / 2 - 0.02), 0.76, 0);
+  }
+  const shelf = paperStack(0.42, 0.3, 0.27, M.paperGreenbar);
+  shelf.position.set(0, 0.15, -0.02);
+  o.add(shelf);
+  const stack = paperStack(0.42, 0.3, 0.2, M.paperGreenbar);
+  stack.position.set(0, 0.71, -0.05);
+  o.add(stack);
+  // the printout, spilling over the front edge and running out across the floor
+  const r = rng(47);
+  const hex = () => Array.from({ length: 8 }, () => ((r() * 65536) | 0).toString(16).padStart(4, '0')).join(' ');
+  const tex = canvasTexture(512, 2048, (c, w, h) => {
+    c.fillStyle = '#eef0e6'; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(120,180,130,0.28)';
+    for (let y = 0; y < h; y += 96) c.fillRect(0, y + 48, w, 48);
+    c.fillStyle = 'rgba(60,60,60,0.25)';
+    for (let y = 8; y < h; y += 24) { c.fillRect(6, y, 6, 6); c.fillRect(w - 12, y, 6, 6); }
+    c.fillStyle = '#26282a'; c.font = `600 21px ${FONT.mono}`;
+    c.fillText('Segmentation fault (core dumped)', 26, 40);
+    c.font = `500 17px ${FONT.mono}`;
+    c.fillText('00000000  7f45 4c46 0201 0100 0000 0000', 26, 76);
+    for (let i = 1, y = 100; y < h - 10; i++, y += 22) c.fillText(`${(i * 16).toString(16).padStart(8, '0')}  ${hex()}`.slice(0, 50), 26, y);
+  });
+  const curve = new THREE.CatmullRomCurve3([
+    [0, 0.915, -0.12], [0, 0.915, 0.08], [0, 0.88, 0.2], [0, 0.72, 0.27], [0, 0.4, 0.3],
+    [0, 0.08, 0.33], [0, 0.012, 0.42], [0, 0.008, 0.62], [0, 0.02, 0.8], [0, 0.01, 0.98],
+  ].map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+  const N = 80, half = 0.19, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const p = curve.getPointAt(i / N);
+    pos.push(-half, p.y, p.z, half, p.y, p.z);
+    uv.push(0, 1 - i / N, 1, 1 - i / N);
+    if (i < N) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  o.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide })));
+  hall.add({
+    id: 'core-dump', object: o, pos: [6.2, -7.2], rot: -0.95,
+    title: 'Core Dump', date: 'Memory of a crashed program, printed in full, c. 1975 CE (re-creation)',
+    provenance: 'One crash, one cart of paper',
+    short: 'When a program crashed, the system wrote out everything in its memory for an engineer to study. The name came from memory woven of magnetic cores.',
+    long: [
+      'The words <code>Segmentation fault (core dumped)</code> meant that a program had touched memory it did not own and had been stopped on the spot. As it died, the operating system saved a snapshot of its memory: the <em>core dump</em>.',
+      'The name outlived the technology. Main memory had once been woven from tiny magnetic rings, the cores of Hall I, and a "dump" was a complete printout of it, which engineers read page by page in hexadecimal, hunting for the one wrong number among millions.',
+      'Later dumps went to files rather than paper, and debuggers learned to read them, but the method stayed the same: an autopsy of a program, performed after the fact, usually by someone who had been asleep when it died.',
     ],
   });
 }

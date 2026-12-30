@@ -1,23 +1,57 @@
 // Procedural sound: everything is synthesised with WebAudio, no audio files.
-let ctx = null, master = null, enabled = true, ambientStarted = false;
+import { createMusic } from './music.js';
+
+// Two switches, both remembered: mute (N) silences the whole site, music (B) only the score.
+const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private browsing */ } };
+let muted = stored('mase.muted') === '1', musicOn = stored('mase.music') !== '0';
+let ctx = null, master = null, music = null, zone = null, ambientStarted = false;
 
 export function initAudio() {
-  if (ctx) { ctx.resume(); return; }
+  if (ctx) { if (!muted) ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
   master = ctx.createGain();
-  master.gain.value = enabled ? 0.8 : 0;
+  master.gain.value = muted ? 0 : 0.8;
   master.connect(ctx.destination);
   startAmbient();
+  music = createMusic(ctx, master);
+  music.setEnabled(musicOn);
+  music.setZone(zone);
+  music.start();
+  if (muted) ctx.suspend();
 }
 
-export function toggleSound() {
-  enabled = !enabled;
-  if (master) master.gain.setTargetAtTime(enabled ? 0.8 : 0, ctx.currentTime, 0.1);
-  return enabled;
+// Which space the visitor is in (a hall's id): each has its own music.
+export function setZone(id) {
+  zone = id;
+  music?.setZone(id);
 }
-export const soundOn = () => enabled;
+
+export function setMuted(m) {
+  muted = m;
+  store('mase.muted', m ? '1' : '0');
+  if (!ctx) return;
+  if (m) {
+    master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    // once it has faded, stop the audio engine altogether: nothing plays, nothing is computed
+    setTimeout(() => { if (muted) ctx.suspend(); }, 250);
+  } else {
+    ctx.resume();
+    master.gain.setTargetAtTime(0.8, ctx.currentTime, 0.1);
+  }
+}
+export function toggleMute() { setMuted(!muted); return muted; }
+export function toggleMusic() {
+  musicOn = !musicOn;
+  store('mase.music', musicOn ? '1' : '0');
+  music?.setEnabled(musicOn);
+  return musicOn;
+}
+export const isMuted = () => muted;
+export const status = () => ({ engine: ctx?.state ?? 'not started', zone, music: music?.playing() ?? [] });
+export const musicEnabled = () => musicOn;
 
 function noiseBuffer(seconds = 2, brown = false) {
   const len = ctx.sampleRate * seconds;
@@ -44,18 +78,6 @@ function startAmbient() {
   const ng = ctx.createGain(); ng.gain.value = 0.05;
   n.connect(lp).connect(ng).connect(master);
   n.start();
-  // a far-off, slowly breathing pad: the building's ventilation, or memory
-  const pad = ctx.createGain(); pad.gain.value = 0.0;
-  pad.connect(master);
-  for (const [f, det] of [[110, 0], [164.81, 3], [220.5, -4], [277.18, 2]]) {
-    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.detune.value = det;
-    const g = ctx.createGain(); g.gain.value = 0.012;
-    o.connect(g).connect(pad); o.start();
-  }
-  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05;
-  const lg = ctx.createGain(); lg.gain.value = 0.35;
-  lfo.connect(lg).connect(pad.gain); lfo.start();
-  pad.gain.setValueAtTime(0.4, ctx.currentTime);
 }
 
 function env(g, t, a, peak, d) {
@@ -83,7 +105,7 @@ function tone(t, freq, dur, type = 'sine', peak = 0.2, a = 0.005) {
 }
 
 export function footstep(speed = 2) {
-  if (!ctx || !enabled) return;
+  if (!ctx || muted) return;
   const t = ctx.currentTime;
   burst(t, 0.07, 700 + Math.random() * 300, 1.2, 0.09 * Math.min(1.4, speed / 2), 'bandpass', brownBuf);
   burst(t + 0.01, 0.03, 3200, 2, 0.015);
@@ -173,10 +195,21 @@ const SOUNDS = {
     const t = ctx.currentTime;
     [659.25, 783.99, 1046.5].forEach((f, i) => tone(t + i * 0.09, f, 0.5, 'triangle', 0.06));
   },
+  // the tabulator: the press pulled down, then the bell that confirmed a card was counted
+  bell() {
+    const t = ctx.currentTime;
+    burst(t, 0.06, 520, 1.5, 0.12, 'bandpass', brownBuf);
+    burst(t + 0.05, 0.03, 2600, 3, 0.05);
+    for (const [r, a] of [[1, 0.08], [2.32, 0.035], [4.25, 0.018], [6.63, 0.008]]) tone(t + 0.14, 1250 * r, 1.8 / Math.sqrt(r), 'sine', a, 0.002);
+  },
 };
+// how long the music steps aside for each sound
+const LENGTH = { typing: 3.5, modem: 7, floppy: 3, fans: 4.5, pager: 2.5, bell: 2.5, chime: 0, click: 0 };
 
 export function play(name) {
-  if (!ctx || !enabled || !SOUNDS[name]) return;
+  if (!ctx || muted || !SOUNDS[name]) return;
   if (!whiteBuf) { whiteBuf = noiseBuffer(2); brownBuf = noiseBuffer(4, true); }
   SOUNDS[name]();
+  const hold = LENGTH[name] ?? 1.5;
+  if (hold) music?.duck(hold);
 }

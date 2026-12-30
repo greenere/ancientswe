@@ -1,7 +1,7 @@
 // HALL V: The Branching Ages (version control)
 import * as THREE from 'three';
 import { M, screenMat } from '../world/materials.js';
-import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, limb, torus, label } from '../world/props.js';
+import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, limb, torus, label, proximityNeon, atlasLabel } from '../world/props.js';
 import { canvasTexture, FONT, textTexture, carvedTexture, drawWrapped, screenTexture } from '../world/textures.js';
 
 export function build(hall) {
@@ -12,6 +12,8 @@ export function build(hall) {
   commitMessages(hall);
   padlock(hall);
   blame(hall);
+  detachedHead(hall);
+  stash(hall);
 }
 
 // ---- Commit graph sculpture -----------------------------------------------------------
@@ -257,6 +259,102 @@ function blame(hall) {
       'Version control remembered who wrote every line. The command that displayed this was, with brutal honesty, called <code>blame</code>. When something broke, an engineer would run it on the offending line to see who had written it and when.',
       'The bug here is a single missing character: <code>total = 0</code> assigns zero instead of comparing, so every order is charged nothing. The author, highlighted in red, is "you", two years earlier.',
       'This was by far the most common outcome. An earlier system, Subversion, offered the same command under the gentler alias <code>praise</code>.',
+    ],
+  });
+}
+
+// ---- Detached HEAD ------------------------------------------------------------------
+function detachedHead(hall) {
+  const o = plinth(0.62, 0.62, 1.0);
+  const bust = new THREE.Group();
+  bust.position.y = 1.0;
+  o.add(bust);
+  put(bust, cyl(0.12, 0.15, 0.08, M.marble, 32), 0, 0.04, 0);
+  put(bust, cyl(0.1, 0.12, 0.04, M.marble, 32), 0, 0.1, 0);
+  const chest = put(bust, new THREE.Mesh(new THREE.SphereGeometry(0.2, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), M.marble), 0, 0.12, 0);
+  chest.scale.set(1.25, 1.0, 0.7);
+  const under = put(bust, new THREE.Mesh(new THREE.CircleGeometry(0.2, 40), M.marble), 0, 0.12, 0, Math.PI / 2, 0, 0);
+  under.scale.set(1.25, 0.7, 1);
+  put(bust, cyl(0.056, 0.066, 0.13, M.marble, 24), 0, 0.3, 0);
+  // a thin ring of light holds the gap open
+  put(bust, torus(0.075, 0.004, proximityNeon(hall.accent, 1.2, 0.35), 6, 40), 0, 0.415, 0, Math.PI / 2, 0, 0);
+  const head = new THREE.Group();
+  head.position.set(0, 0.57, 0);
+  bust.add(head);
+  put(head, cyl(0.05, 0.055, 0.06, M.marble, 20), 0, -0.115, 0.0);
+  const skull = put(head, sph(0.1, M.marble, 32, 24), 0, 0, 0); skull.scale.set(0.88, 1.08, 1.0);
+  const jaw = put(head, sph(0.068, M.marble, 24, 16), 0, -0.058, 0.035); jaw.scale.set(1.0, 0.85, 1.0);
+  put(head, new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.05, 10), M.marble), 0, -0.005, 0.104, Math.PI / 2 - 0.25, 0, 0);
+  for (const s of [-1, 1]) { const e = put(head, sph(0.022, M.marble, 12, 8), s * 0.088, -0.005, 0); e.scale.set(0.5, 1, 0.8); }
+  head.rotation.set(0.05, 0.3, 0.1);
+  const plate = textTexture('HEAD → a3f9c1e', { w: 768, h: 128, size: 64, font: FONT.mono, weight: '500', color: '#2a2318', bg: '#b89452' });
+  put(o, plane(0.34, 0.057, new THREE.MeshStandardMaterial({ map: plate, roughness: 0.35, metalness: 0.7 })), 0, 0.82, 0.3125);
+  hall.add({
+    id: 'detached-head', object: o, pos: [-4.4, -2.1], rot: 0.5, merge: true, keep: [head],
+    title: 'Detached HEAD', date: 'Marble, after a warning printed by git, 2005 – 2031 CE',
+    provenance: 'Commissioned for this hall. The head has never been reattached.',
+    short: '"You are in \'detached HEAD\' state." Engineers who saw this message were in no danger at all. Almost none of them believed that.',
+    long: [
+      'In the git version control system, <code>HEAD</code> pointed to the commit you were working on, normally the tip of a branch. Checking out an older commit directly lifted HEAD off every branch, and git announced it in a sentence that sounded like a medical emergency.',
+      'Nothing was broken. You could look around, experiment, even commit. But commits made there belonged to no branch, and once you switched away they drifted out of reach, to be quietly collected as garbage some weeks later.',
+      'The cure was a single command that created a branch where you stood. Engineers searched for it every time. The museum\'s bust shows the state faithfully: the head is intact, merely unattached, and could be restored by anyone who remembered how.',
+    ],
+    update(t) {
+      head.position.y = 0.57 + Math.sin(t * 0.9) * 0.008;
+      head.rotation.y = 0.3 + Math.sin(t * 0.27) * 0.12;
+    },
+  });
+}
+
+// ---- The stash ----------------------------------------------------------------------
+function stash(hall) {
+  const o = new THREE.Group();
+  const W = 0.92, H = 1.18, D = 0.5, legH = 0.32, wood = M.darkWood;
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) block(o, 0.05, legH, 0.05, wood, x * (W / 2 - 0.06), 0, z * (D / 2 - 0.06));
+  put(o, box(W - 0.06, 0.05, D - 0.06, wood), 0, legH - 0.025, 0);
+  put(o, box(W, H, D, wood), 0, legH + H / 2, 0);
+  put(o, box(W + 0.04, 0.035, D + 0.04, wood), 0, legH + H + 0.0175, 0);
+  const cols = 4, rows = 6, cw = (W - 0.06) / cols, ch = (H - 0.06) / rows;
+  const atlas = canvasTexture(cols * 256, rows * 80, (c) => {
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i = 0; i < cols * rows; i++) {
+      const x = (i % cols) * 256, y = ((i / cols) | 0) * 80;
+      c.fillStyle = '#ebe3cf'; c.fillRect(x + 4, y + 4, 248, 72);
+      c.fillStyle = '#2b261d'; c.font = `500 34px ${FONT.mono}`; c.fillText(`stash@{${i}}`, x + 128, y + 42);
+    }
+  });
+  const labelMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8 });
+  const front = new THREE.MeshStandardMaterial({ color: 0x6e4a2c, roughness: 0.55 });
+  const open = new Map([[6, 0.2], [13, 0.3], [21, 0.12]]);
+  const z0 = D / 2;
+  for (let i = 0; i < cols * rows; i++) {
+    const x = -W / 2 + 0.03 + cw * ((i % cols) + 0.5), y = legH + H - 0.03 - ch * (((i / cols) | 0) + 0.5);
+    const out = open.get(i) || 0;
+    const d = new THREE.Group();
+    d.position.set(x, y, z0 + out);
+    o.add(d);
+    put(d, box(cw - 0.014, ch - 0.014, 0.022, front), 0, 0, 0.011);
+    put(d, atlasLabel(0.12, 0.0375, labelMat, i, cols, rows), 0, 0.035, 0.0225);
+    put(d, box(0.13, 0.045, 0.004, M.brass), 0, 0.035, 0.021);
+    put(d, box(0.07, 0.014, 0.018, M.brass), 0, -0.035, 0.031);
+    if (out) {
+      // an open drawer: sides, floor and a run of cards inside
+      const L = 0.36, w = cw - 0.03, hh = ch - 0.05;
+      put(d, box(w, 0.01, L, wood), 0, -hh / 2, -L / 2);
+      for (const s of [-1, 1]) put(d, box(0.01, hh, L, wood), s * w / 2, 0, -L / 2);
+      for (let k = 0; k < 11; k++) put(d, box(w - 0.03, hh - 0.025, 0.002, M.paper), 0, -0.012, -0.04 - k * 0.026, -0.18 + (k % 3) * 0.07, 0, 0);
+    }
+  }
+  for (const [x, z, a] of [[-0.2, 0.06, 0.3], [0.12, -0.05, -0.5]]) put(o, box(0.13, 0.002, 0.076, M.paper), x, legH + H + 0.036, z, 0, a, 0);
+  hall.add({
+    id: 'stash', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    title: 'The Stash', date: 'Drawers of set-aside work, after git stash, 2007 – 2031 CE',
+    provenance: 'Twenty-four drawers. Three were found open.',
+    short: 'When interrupted, engineers swept their unfinished changes into a hidden drawer, to deal with later. Later rarely came.',
+    long: [
+      'Halfway through a change, an engineer would be asked to fix something urgent elsewhere. Rather than commit half-finished work, they could run <code>git stash</code>, which tucked every uncommitted change out of sight and left a clean desk.',
+      'Stashes were numbered, newest first: <code>stash@{0}</code>, <code>stash@{1}</code>, and so on. Getting one back was easy. Remembering what was in <code>stash@{17}</code>, and why, was not. Excavated machines routinely hold dozens, labelled only "WIP on main".',
+      'Archivists treasure them: an archive of good intentions, each preserved at the exact moment its author was called away.',
     ],
   });
 }

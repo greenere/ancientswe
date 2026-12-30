@@ -220,7 +220,7 @@ function differenceEngine(hall) {
   for (const [x, z] of [[-0.37, -0.25], [0.37, -0.25], [-0.37, 0.25], [0.37, 0.25]]) put(e, cyl(0.015, 0.015, 1.22, M.brass, 10), x, 0.71, z);
   const obj = new THREE.Group();
   const pl = new THREE.Group();
-  block(pl, 1.0, 0.5, 0.75, M.plinth, 0, 0, 0);
+  block(pl, 1.0, 0.5, 0.75, M.plinthBody, 0, 0, 0);
   pl.add(e); e.position.y = 0.5;
   obj.add(pl);
   put(obj, box(0.96, 1.45, 0.71, M.glass), 0, 0.5 + 0.725, 0);

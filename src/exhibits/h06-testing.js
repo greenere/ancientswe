@@ -1,7 +1,7 @@
 // HALL VI: The Trials (testing, builds and code review)
 import * as THREE from 'three';
-import { M, screenMat } from '../world/materials.js';
-import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, paperStack, stickyNote, torus } from '../world/props.js';
+import { M, screenMat, glow } from '../world/materials.js';
+import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, paperStack, stickyNote, torus, proximityNeon } from '../world/props.js';
 import { canvasTexture, FONT, textTexture, drawWrapped, wrapLines, rng } from '../world/textures.js';
 
 export function build(hall) {
@@ -12,6 +12,9 @@ export function build(hall) {
   reviewWall(hall);
   diff(hall);
   coverage(hall);
+  suite(hall);
+  tdd(hall);
+  hourglass(hall);
 }
 
 // ---- LGTM ---------------------------------------------------------------------------------
@@ -295,6 +298,157 @@ function coverage(hall) {
     update(t) {
       const v = 0.8 + Math.sin(t * 0.7) * 0.03 + Math.sin(t * 2.3) * 0.01;
       needle.rotation.z = -(Math.PI * 0.75 + v * Math.PI * 1.5) + Math.PI / 2 + Math.PI;
+    },
+  });
+}
+
+// ---- The Suite (centre piece) -------------------------------------------------------
+function suite(hall) {
+  const o = new THREE.Group();
+  put(o, cyl(1.15, 1.2, 0.1, M.plinthBody, 64), 0, 0.05, 0);
+  put(o, new THREE.Mesh(new THREE.RingGeometry(1.1, 1.135, 80), proximityNeon(hall.accent, 1.3, 0.3)), 0, 0.104, 0, -Math.PI / 2, 0, 0);
+  const W = 1.3, H = 2.35, T = 0.24, y0 = 0.1;
+  put(o, rbox(W, H, T, 0.03, M.plinthDark, 3), 0, y0 + H / 2, 0);
+  // one light per test
+  const cols = 48, rows = 70, n = cols * rows, bad = { c: 31, r: 44 };
+  const PW = 1.16, PH = 2.12, TW = 1024, TH = Math.round(TW * PH / PW), gridH = Math.round(TH * 0.885);
+  const cell = TW / cols, gh = cell * rows;
+  const face = canvasTexture(TW, TH, (c) => {
+    c.fillStyle = '#020806'; c.fillRect(0, 0, TW, TH);
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      if (k === bad.c && r === bad.r) continue;
+      const v = 0.55 + 0.45 * ((k * 7 + r * 13) % 11) / 10;
+      c.fillStyle = `rgba(70,230,130,${v})`;
+      c.beginPath(); c.arc((k + 0.5) * cell, (r + 0.5) * cell + (gridH - gh) / 2, cell * 0.3, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = 'rgba(160,255,200,0.12)'; c.fillRect(0, gridH, TW, 2);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `600 40px ${FONT.mono}`; c.fillStyle = '#7ff0a8';
+    c.fillText(`${(n - 1).toLocaleString('en-US')} PASSED`, TW * 0.3, gridH + (TH - gridH) * 0.38);
+    c.fillStyle = '#ff6a5c'; c.fillText('1 FAILED', TW * 0.76, gridH + (TH - gridH) * 0.38);
+    c.font = `400 26px ${FONT.mono}`; c.fillStyle = 'rgba(190,230,205,0.7)';
+    c.fillText('ran in 14m 22s · 0 skipped · exit code 1', TW / 2, gridH + (TH - gridH) * 0.74);
+  });
+  const faceMat = screenMat(face, 0.9);
+  const live = new THREE.Group();
+  const cy = y0 + H / 2 + 0.04;
+  const redMat = new THREE.MeshBasicMaterial({ color: 0xff3020 });
+  const scanMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.6, 0.9), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const scans = [];
+  for (const s of [1, -1]) {
+    put(o, plane(PW, PH, faceMat), 0, cy, s * (T / 2 + 0.002), 0, s < 0 ? Math.PI : 0, 0);
+    const px = -PW / 2 + (bad.c + 0.5) * PW / cols, py = cy + PH / 2 - ((gridH - gh) / 2 + (bad.r + 0.5) * cell) / TH * PH;
+    put(live, new THREE.Mesh(new THREE.CircleGeometry(PW / cols * 0.42, 16), redMat), s * px, py, s * (T / 2 + 0.004), 0, s < 0 ? Math.PI : 0, 0);
+    scans.push(put(live, plane(PW, 0.012, scanMat), 0, cy, s * (T / 2 + 0.005), 0, s < 0 ? Math.PI : 0, 0));
+  }
+  o.add(live);
+  const gridTop = cy + PH / 2 - (gridH - gh) / 2 / TH * PH, gridSpan = gh / TH * PH;
+  hall.add({
+    id: 'suite', object: o, pos: [0, -3.2], field: false, merge: true, keep: [live],
+    title: 'The Suite', date: 'Monument to an automated test suite, c. 2019 CE',
+    provenance: `Built from a recovered test run: ${n.toLocaleString('en-US')} tests, one failure`,
+    short: 'Every light is one automated test. All of them pass but one, and the one is all anyone will talk about.',
+    long: [
+      'By the 2010s a mature codebase carried thousands of automated tests, each a small program checking that some other part still behaved. Together they were the <em>test suite</em>, and it ran on every proposed change, often for longer than the change had taken to write.',
+      'A single failure blocked the change. Engineers learned to scan a wall of green for one red mark, and then to ask the essential question of their age: is it my fault, or is it flaky? (See the specimen in this hall.)',
+      'The curators rebuilt this monument from a recovered log. The failing test was named <code>test_handles_empty_input</code>. The records show that it was later marked to be skipped "temporarily". It was never switched back on.',
+    ],
+    update(t) {
+      const k = 0.65 + 0.35 * Math.sin(t * 3.1);
+      redMat.color.setRGB(2.6 * k, 0.28 * k, 0.2 * k);
+      const f = (t * 0.16) % 1;
+      for (const sc of scans) sc.position.y = gridTop - f * gridSpan;
+      scanMat.opacity = 0.55 * Math.sin(Math.PI * f);
+    },
+  });
+}
+
+// ---- Red, green, refactor -----------------------------------------------------------
+function tdd(hall) {
+  const o = plinth(0.72, 0.6, 0.9);
+  put(o, cyl(0.022, 0.03, 0.4, M.darkMetal, 12), 0, 0.9 + 0.2, 0);
+  put(o, cyl(0.09, 0.11, 0.03, M.darkMetal, 24), 0, 0.915, 0);
+  const ring = new THREE.Group();
+  ring.position.set(0, 0.9 + 0.4 + 0.42, 0);
+  o.add(ring);
+  const R = 0.36, gap = 0.26, span = (Math.PI * 2) / 3 - gap;
+  const stages = [['RED', 0xff4b3e], ['GREEN', 0x38d36a], ['REFACTOR', 0x5cc6ff]];
+  const labels = canvasTexture(1024, 128, (c) => {
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 52px ${FONT.display}`;
+    stages.forEach(([t, col], i) => { c.fillStyle = `#${new THREE.Color(col).getHexString()}`; c.fillText(t, (i + 0.5) * 1024 / 3, 66); });
+  });
+  stages.forEach(([name, col], i) => {
+    const start = Math.PI / 2 + i * (Math.PI * 2) / 3 + gap / 2;
+    const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.35 });
+    put(ring, torus(R, 0.042, mat, 12, 48, span), 0, 0, 0, 0, 0, start);
+    const end = start + span;
+    put(ring, new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.12, 20), mat), Math.cos(end) * R, Math.sin(end) * R, 0, 0, 0, end);
+    const mid = start + span / 2;
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.1125), new THREE.MeshBasicMaterial({ map: labels, transparent: true, depthWrite: false }));
+    const uv = l.geometry.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / 3);
+    put(ring, l, Math.cos(mid) * (R + 0.16), Math.sin(mid) * (R + 0.16), 0.01);
+  });
+  const bead = put(ring, sph(0.03, glow(0xffffff, 2.2), 16, 12), 0, R, 0.05);
+  hall.add({
+    id: 'tdd', object: o, pos: [-6.2, -7.2], rot: 0.95, merge: true, keep: [bead],
+    title: 'Red, Green, Refactor', date: 'Test-driven development, after Kent Beck, 2002 CE',
+    provenance: 'Kinetic sculpture. The light goes round at the pace its devotees recommended.',
+    short: 'Write a test that fails. Make it pass. Tidy up. Repeat. The cycle of test-driven development, turning forever.',
+    long: [
+      '<em>Test-driven development</em>, set out by Kent Beck in a book of 2002, reversed the usual order of work. First you wrote a test for behaviour that did not exist yet and watched it fail: red. Then you wrote just enough code to make it pass: green. Then you cleaned up the code while the test kept you honest: refactor.',
+      'Its practitioners described the rhythm as calming, a loop measured in minutes. Its critics said it produced code shaped to its tests rather than to its users. Both camps wrote books about it, and both books had tests.',
+      'Surveys of the period suggest that far more engineers believed in test-driven development than practised it. The curators note that the same was true of flossing.',
+    ],
+    update(t) {
+      const a = Math.PI / 2 + t * 0.9;
+      bead.position.set(Math.cos(a) * R, Math.sin(a) * R, 0.05);
+    },
+  });
+}
+
+// ---- The long build -----------------------------------------------------------------
+function hourglass(hall) {
+  const o = plinth(0.62, 0.62, 0.72);
+  const hg = new THREE.Group();
+  hg.position.y = 0.72;
+  o.add(hg);
+  put(hg, cyl(0.25, 0.25, 0.05, M.darkWood, 40), 0, 0.025, 0);
+  put(hg, cyl(0.25, 0.25, 0.05, M.darkWood, 40), 0, 1.085, 0);
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2 + 0.5;
+    put(hg, cyl(0.016, 0.016, 1.01, M.brass, 10), Math.cos(a) * 0.21, 0.555, Math.sin(a) * 0.21);
+  }
+  const prof = [[0.004, 0.05], [0.15, 0.08], [0.185, 0.18], [0.18, 0.3], [0.13, 0.43], [0.04, 0.53], [0.016, 0.555], [0.04, 0.58], [0.13, 0.68], [0.18, 0.81], [0.185, 0.93], [0.15, 1.03], [0.004, 1.06]];
+  put(hg, new THREE.Mesh(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 48), M.glass), 0, 0, 0);
+  const sandMat = new THREE.MeshStandardMaterial({ color: 0xd8b47a, roughness: 0.95 });
+  const sand = new THREE.Group();
+  hg.add(sand);
+  const upper = new THREE.Group(); upper.position.y = 0.565; sand.add(upper);
+  put(upper, new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.22, 32), sandMat), 0, 0.11, 0, Math.PI, 0, 0);
+  const lower = new THREE.Group(); lower.position.y = 0.08; sand.add(lower);
+  put(lower, new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.15, 32), sandMat), 0, 0.075, 0);
+  const stream = put(sand, cyl(0.0035, 0.0035, 1, sandMat, 6), 0, 0.3, 0);
+  const plate = textTexture('[ 63%] Building CXX object core/engine.cpp.o', { w: 1024, h: 96, size: 34, font: FONT.mono, weight: '500', color: '#9fe3b8', bg: '#0c1210' });
+  put(o, plane(0.5, 0.047, new THREE.MeshBasicMaterial({ map: plate })), 0, 0.6, 0.3115);
+  hall.add({
+    id: 'long-build', object: o, pos: [6.2, -7.2], rot: -0.95, merge: true, keep: [sand],
+    title: 'The Long Build', date: 'Hourglass, after the wait for a compiler, all eras',
+    provenance: 'Calibrated to one full rebuild of a large C++ project',
+    short: 'Before a change could be tried, the program had to be built. For large programs that took minutes or hours, and engineers learned to fill the time.',
+    long: [
+      'Source code had to be compiled into a runnable program before it could be tested. For a small project this took seconds. For a large one, a web browser, an operating system or a game engine, a full build could take hours, and a whole team waited on it.',
+      'Engineers became connoisseurs of the wait: coffee, a walk, a colleague\'s code to review, or simply announcing "it\'s compiling" to anyone who asked what they were doing.',
+      'Much of the period\'s tooling, from incremental builds to shared build caches to remote farms of build machines, existed to shorten this hourglass. Codebases grew to fill whatever it saved.',
+    ],
+    update(t) {
+      const f = (t % 120) / 120;
+      const su = Math.cbrt(1 - f) * 0.97 + 0.03, sl = 0.25 + 0.75 * Math.cbrt(f);
+      upper.scale.setScalar(su);
+      lower.scale.set(sl, sl, sl);
+      const topY = 0.08 + 0.15 * sl, botY = 0.56;
+      stream.position.y = (topY + botY) / 2;
+      stream.scale.y = botY - topY;
     },
   });
 }

@@ -2,7 +2,7 @@
 // figures, screens, keyboards, books. Everything is built from code.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { M, screenMat, printMat, glow } from './materials.js';
+import { M, screenMat, printMat, glow, neon } from './materials.js';
 import { radialTexture, beamTexture, textTexture, canvasTexture, FONT, wrapLines } from './textures.js';
 
 // ---- primitives ------------------------------------------------------------------
@@ -59,11 +59,35 @@ export function proximityGlow(color, k = 1.7, idle = 0.25) {
   return proxCache.get(key);
 }
 
-export function plinth(w = 0.7, d = 0.7, h = 1.0, mat = M.plinth) {
+// The same, for a saturated hall accent held at a steady luminance (see neon).
+export function proximityNeon(color, lum = 1.3, idle = 0.25) {
+  const key = `n:${new THREE.Color(color).getHexString()}:${lum}:${idle}`;
+  if (!proxCache.has(key)) {
+    const m = neon(color, lum).clone();
+    m.userData.aura = idle;
+    proxCache.set(key, m);
+  }
+  return proxCache.get(key);
+}
+
+// A label cut from a texture atlas of `cols` x `rows` cells: many labels, one material,
+// so a whole family of captions merges into a single draw.
+export function atlasLabel(w, h, mat, i, cols, rows) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const uv = g.attributes.uv, c = i % cols, r = (i / cols) | 0;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, (c + uv.getX(k)) / cols, 1 - (r + 1 - uv.getY(k)) / rows);
+  return new THREE.Mesh(g, mat);
+}
+
+// A graphite plinth with softened edges under a pale stone cap, on a recessed kick that
+// lights as you approach, so the plinth seems to hover.
+export function plinth(w = 0.7, d = 0.7, h = 1.0, mat = M.plinthBody) {
   const g = new THREE.Group();
-  block(g, w - 0.1, 0.06, d - 0.1, M.frame, 0, 0, 0); // recessed kick...
-  block(g, w - 0.08, 0.012, d - 0.08, proximityGlow(0xcfefff, 1.7, 0.25), 0, 0.044, 0); // ...lit as you approach, so the plinth seems to hover
-  block(g, w, h - 0.06, d, mat, 0, 0.06, 0);
+  const cap = 0.035, body = h - 0.06 - cap;
+  block(g, w - 0.1, 0.06, d - 0.1, M.frame, 0, 0, 0);
+  block(g, w - 0.08, 0.012, d - 0.08, proximityGlow(0xcfefff, 1.7, 0.25), 0, 0.044, 0);
+  put(g, rbox(w, body, d, 0.014, mat, 2), 0, 0.06 + body / 2, 0);
+  put(g, rbox(w + 0.012, cap, d + 0.012, 0.01, M.plinthTop, 2), 0, h - cap / 2, 0);
   g.userData.top = h;
   return g;
 }

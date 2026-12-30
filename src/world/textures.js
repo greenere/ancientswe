@@ -33,6 +33,32 @@ export function canvasTexture(w, h, draw, opts = {}) {
   return t;
 }
 
+// A normal map from a texture's own shading: its dark seams become grooves and its light
+// bevels ridges, so panel joints, plate borders and fasteners catch the light.
+export function normalMapFrom(tex, strength = 2.5) {
+  const src = tex.userData.canvas, w = src.width, h = src.height;
+  const d = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const H = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) H[i] = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255;
+  const at = (x, y) => H[((y + h) % h) * w + ((x + w) % w)];
+  const out = new ImageData(w, h), o = out.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * strength; // slope along u
+    const dy = (at(x, y + 1) - at(x, y - 1)) * strength; // canvas rows run against v
+    const k = 1 / Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+    o[i] = (0.5 - 0.5 * dx * k) * 255; o[i + 1] = (0.5 + 0.5 * dy * k) * 255; o[i + 2] = (0.5 + 0.5 * k) * 255; o[i + 3] = 255;
+  }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = maxAniso;
+  t.wrapS = tex.wrapS; t.wrapT = tex.wrapT;
+  t.repeat.copy(tex.repeat);
+  return t;
+}
+
 // Split text into lines that fit maxW; respects explicit newlines.
 export function wrapLines(g, text, maxW) {
   const out = [];

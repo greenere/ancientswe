@@ -1,6 +1,6 @@
 // Shared materials. Reusing instances keeps shader programs and draw state low.
 import * as THREE from 'three';
-import { floorTexture, plasterTexture, marbleTexture, stoneTexture, woodTexture, panelTexture, deckTexture } from './textures.js';
+import { floorTexture, plasterTexture, marbleTexture, stoneTexture, woodTexture, panelTexture, deckTexture, normalMapFrom } from './textures.js';
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
 
@@ -24,16 +24,22 @@ export function buildMaterials() {
   TEX.darkWood = woodTexture(4, [70, 44, 28]);
   TEX.panel = panelTexture();
   TEX.deck = deckTexture();
+  TEX.panelN = normalMapFrom(TEX.panel, 2.6);
+  TEX.deckN = normalMapFrom(TEX.deck, 2.2);
+  const relief = (k) => ({ normalScale: new THREE.Vector2(k, k) });
 
   Object.assign(M, {
     // the archive itself (2847): hull cladding, deck plates, light
-    hull: std({ map: TEX.panel, color: 0x8a939e, roughness: 0.42, metalness: 0.08 }),
-    hullDark: std({ map: TEX.panel, color: 0x2a2f37, roughness: 0.5, metalness: 0.2 }),
-    hullCeiling: std({ map: TEX.panel, color: 0x464d56, roughness: 0.55, metalness: 0.1 }),
-    deck: std({ map: TEX.deck, color: 0x5c646e, roughness: 0.4, metalness: 0.1, envMapIntensity: 0.45 }),
-    deckDark: std({ map: TEX.deck, color: 0x2e333b, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.3 }),
+    hull: std({ map: TEX.panel, normalMap: TEX.panelN, ...relief(0.8), color: 0x8a939e, roughness: 0.42, metalness: 0.08 }),
+    hullDark: std({ map: TEX.panel, normalMap: TEX.panelN, ...relief(0.8), color: 0x2a2f37, roughness: 0.5, metalness: 0.2 }),
+    hullCeiling: std({ map: TEX.panel, normalMap: TEX.panelN, ...relief(0.6), color: 0x464d56, roughness: 0.55, metalness: 0.1 }),
+    deck: std({ map: TEX.deck, normalMap: TEX.deckN, ...relief(0.7), color: 0x5c646e, roughness: 0.52, metalness: 0.08, envMapIntensity: 0.45 }),
+    deckDark: std({ map: TEX.deck, normalMap: TEX.deckN, ...relief(0.7), color: 0x2e333b, roughness: 0.55, metalness: 0.2, envMapIntensity: 0.3 }),
     frame: std({ color: 0x1b1f26, roughness: 0.32, metalness: 0.7 }),
-    shell: std({ color: 0xc9cfd5, roughness: 0.3, metalness: 0.05 }),
+    shell: std({ color: 0x9ea6b0, roughness: 0.3, metalness: 0.35 }),
+    // plinths: graphite bodies under a pale stone cap, so the objects on them carry the light
+    plinthBody: std({ color: 0x252a31, roughness: 0.36, metalness: 0.4, envMapIntensity: 0.8 }),
+    plinthTop: std({ color: 0xd2d6da, roughness: 0.45, metalness: 0.0 }),
     glow: glow(0xd8f4ff, 2.6),
     glowCyan: glow(0x5fd8ff, 2.4),
     window: new THREE.MeshStandardMaterial({
@@ -82,6 +88,9 @@ export function buildMaterials() {
     lightStrip: new THREE.MeshBasicMaterial({ color: 0xfff6e8, toneMapped: false }),
     black: new THREE.MeshBasicMaterial({ color: 0x050505 }),
   });
+  // ceilings take the light of the cove strips from the station bake (bake.js)
+  M.ceilingLit = M.hullCeiling.clone();
+  M.ceilingDarkLit = M.hullDark.clone();
   M.tiled = tiled;
   return M;
 }

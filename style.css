@@ -74,6 +74,17 @@ button.primary:hover { background: #b6f0ff; }
 #minimap.big { width: calc(340px * var(--ui)); height: calc(362px * var(--ui)); }
 #minimap.off { display: none; }
 #hud-hint { position: absolute; left: calc(16px * var(--ui)); bottom: calc(14px * var(--ui)); font-size: calc(12px * var(--ui)); color: rgba(255,255,255,0.55); }
+#sound-ctl { position: absolute; left: calc(16px * var(--ui)); top: calc(16px * var(--ui)); display: flex; gap: calc(8px * var(--ui)); pointer-events: auto; }
+.icon-btn { width: calc(38px * var(--ui)); height: calc(38px * var(--ui)); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(4,10,16,0.55); color: rgba(220,240,250,0.85); display: grid; place-items: center; cursor: pointer; }
+.icon-btn svg { width: 58%; height: 58%; }
+.icon-btn .off-only, .icon-btn.off .on-only { display: none; }
+.icon-btn.off .off-only { display: inline; }
+.icon-btn.off { color: rgba(220,240,250,0.45); }
+@media (pointer: coarse) { .icon-btn { width: 44px; height: 44px; } }
+.sound-opts { display: flex; gap: calc(10px * var(--ui)); margin: calc(-12px * var(--ui)) 0 calc(24px * var(--ui)); }
+.chip { font: 500 calc(12px * var(--ui)) var(--display); letter-spacing: 0.14em; text-transform: uppercase; padding: calc(8px * var(--ui)) calc(14px * var(--ui)); border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip.off { color: var(--muted); border-style: dashed; }
 #tap-examine { position: absolute; right: 24px; bottom: 32px; pointer-events: auto; font: 600 15px var(--display); padding: 14px 22px; border-radius: 999px; border: none; background: var(--accent); color: #031018; }
 
 #stick { position: fixed; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); display: none; z-index: 6; pointer-events: none; }

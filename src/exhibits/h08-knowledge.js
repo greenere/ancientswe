@@ -1,7 +1,7 @@
 // HALL VIII: The Oracles (books, manuals, Q&A sites, the search)
 import * as THREE from 'three';
-import { M, screenMat } from '../world/materials.js';
-import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, book, lcd, keyboard, lightBeam } from '../world/props.js';
+import { M, screenMat, glow } from '../world/materials.js';
+import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, book, lcd, keyboard, lightBeam, figure, limb, tube, atlasLabel } from '../world/props.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture, FONT, textTexture, drawWrapped, rng } from '../world/textures.js';
 
@@ -13,6 +13,8 @@ export function build(hall) {
   modem(hall);
   searchBar(hall);
   wiki(hall);
+  busFactor(hall);
+  lanyards(hall);
 }
 
 // ---- Shelf of the ancients ------------------------------------------------------------
@@ -317,6 +319,116 @@ function wiki(hall) {
       'Organisations recorded how their systems worked on internal <em>wikis</em>: editable web pages, written by engineers in rare moments of conscientiousness. The pages were accurate on the day they were written and decayed from then on.',
       'This page, recommending a version that no longer exists and a colleague who no longer works there, is typical. Newcomers followed such instructions on their first day, failed, and learned the real procedure by asking someone. The person they asked usually promised to update the page.',
       'Engineers summarised the situation in a proverb: the only thing worse than no documentation is wrong documentation. Both were plentiful.',
+    ],
+  });
+}
+
+// ---- The bus factor -----------------------------------------------------------------
+function busFactor(hall) {
+  const { group, top } = caseOnPlinth(0.92, 0.56, 0.95, 0.4);
+  // a strip of road under glass
+  const road = canvasTexture(1024, 640, (c, w, h) => {
+    c.fillStyle = '#2b2d30'; c.fillRect(0, 0, w, h);
+    const r = rng(5);
+    for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(255,255,255,${r() * 0.05})`; c.fillRect(r() * w, r() * h, 2, 2); }
+    c.fillStyle = '#d9d6c8';
+    for (let x = 40; x < w; x += 150) c.fillRect(x, h / 2 - 6, 80, 12);
+    for (let y = 40; y < h - 20; y += 70) c.fillRect(w * 0.78, y, 120, 36);
+  });
+  put(top, plane(0.86, 0.5, new THREE.MeshStandardMaterial({ map: road, roughness: 0.9 })), 0, 0.003, 0, -Math.PI / 2, 0, 0);
+  const bus = new THREE.Group();
+  bus.position.set(-0.1, 0.004, 0.04);
+  bus.rotation.y = -0.18;
+  top.add(bus);
+  const paint = new THREE.MeshStandardMaterial({ color: 0xd8a72a, roughness: 0.4, metalness: 0.2 });
+  const L = 0.5, Wd = 0.12, Hh = 0.14;
+  put(bus, rbox(L, Hh, Wd, 0.018, paint, 3), 0, 0.028 + Hh / 2, 0);
+  put(bus, box(L - 0.06, 0.045, Wd + 0.004, M.black), 0.01, 0.028 + Hh * 0.68, 0);
+  put(bus, box(0.004, 0.06, Wd - 0.03, M.black), L / 2 + 0.001, 0.028 + Hh * 0.62, 0);
+  put(bus, box(L - 0.02, 0.008, Wd + 0.003, M.steel), 0, 0.034, 0);
+  for (const x of [-0.17, 0.15]) for (const z of [-1, 1]) put(bus, cyl(0.026, 0.026, 0.018, M.black, 20), x, 0.026, z * (Wd / 2 - 0.004), Math.PI / 2, 0, 0);
+  for (const z of [-0.04, 0.04]) put(bus, sph(0.008, glow(0xfff2cc, 2.2), 10, 8), L / 2 + 0.002, 0.05, z);
+  const sign = textTexture('NOT IN SERVICE', { w: 512, h: 96, size: 52, font: FONT.mono, weight: '600', color: '#ffb84a', bg: '#141414' });
+  put(bus, plane(0.085, 0.016, new THREE.MeshBasicMaterial({ map: sign })), L / 2 + 0.0035, 0.028 + Hh * 0.9, 0, 0, Math.PI / 2, 0);
+  // the one person who knew how it all worked, a safe distance away, holding the only copy
+  const who = figure('stand', M.marble);
+  who.scale.setScalar(0.085);
+  who.position.set(0.3, 0.004, -0.08);
+  who.rotation.y = -1.2;
+  top.add(who);
+  put(top, box(0.016, 0.022, 0.004, M.red), 0.3 + 0.012, 0.075, -0.06, 0, -1.2, 0);
+  hall.add({
+    id: 'bus-factor', object: group, pos: [6.2, -7.2], rot: -0.95,
+    title: 'The Bus Factor', date: 'Scale model, after a measure of risk, c. 1998 – 2031 CE',
+    provenance: 'Bus at 1:24. The figure is not to scale; she was, by every account, larger than life.',
+    short: 'How many people could be hit by a bus before a project stalled, because nobody left understood it? For a startling number of systems, the answer was one.',
+    long: [
+      'Engineers measured a team\'s fragility with a grim question: how many of its members could disappear before no one left understood the system? The answer was its <em>bus factor</em>. A bus factor of one meant that everything rested on a single head.',
+      'Low bus factors were everywhere. Billing systems, build scripts and the configuration of whole data centres lived in the memory of one long-serving engineer, who could not take a holiday without leaving a phone number. Much of the open-source software the world depended on was kept alive by one or two volunteers in their spare time.',
+      'The remedies were documentation, pairing and review, all of which competed with shipping. A kinder name, the "lottery factor", in which the indispensable engineer leaves rich rather than injured, never quite caught on.',
+    ],
+  });
+}
+
+// ---- Lanyards -----------------------------------------------------------------------
+function lanyards(hall) {
+  const o = new THREE.Group();
+  put(o, cyl(0.21, 0.25, 0.04, M.darkMetal, 36), 0, 0.02, 0);
+  put(o, cyl(0.017, 0.022, 1.78, M.darkMetal, 12), 0, 0.93, 0);
+  put(o, sph(0.03, M.darkMetal, 12, 8), 0, 1.83, 0);
+  const BADGES = [
+    ['STACKFORWARD', '2011', 'ATTENDEE', '#3d7fd9'], ['COMPILE/TIME', '2013', 'SPEAKER', '#d9573d'],
+    ['NULL POINTER', '2014', 'WORKSHOP', '#4bb37a'], ['CTRL+CONF', '2016', 'ATTENDEE', '#8a5bd6'],
+    ['THE BIG MERGE', '2017', 'VOLUNTEER', '#e0a12e'], ['LAMBDA NORTH', '2018', 'ATTENDEE', '#2fa9b8'],
+    ['HELLO, WORLD', '2019', 'HACKATHON', '#d64b8a'],
+  ];
+  const atlas = canvasTexture(4 * 256, 2 * 352, (c) => {
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    BADGES.forEach(([name, yr, role, col], i) => {
+      const x = (i % 4) * 256, y = ((i / 4) | 0) * 352, r = rng(30 + i);
+      c.fillStyle = '#f4f3ef'; c.fillRect(x + 4, y + 4, 248, 344);
+      c.fillStyle = col; c.fillRect(x + 4, y + 4, 248, 74);
+      c.fillStyle = '#fff'; c.font = `700 25px ${FONT.display}`; c.fillText(name, x + 128, y + 34);
+      c.font = `500 20px ${FONT.mono}`; c.fillText(yr, x + 128, y + 62);
+      c.fillStyle = '#2a2a2a'; c.font = `600 30px ${FONT.display}`; c.fillText('Hello, my name is', x + 128, y + 116);
+      c.fillStyle = '#9a9a9a'; c.fillRect(x + 40, y + 170, 176, 3);
+      for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) if (r() > 0.45 || a % 6 === 0 && b % 6 === 0) { c.fillStyle = '#222'; c.fillRect(x + 90 + a * 11, y + 196 + b * 11, 10, 10); }
+      c.fillStyle = col; c.fillRect(x + 4, y + 290, 248, 58);
+      c.fillStyle = '#fff'; c.font = `700 30px ${FONT.display}`; c.fillText(role, x + 128, y + 320);
+    });
+  });
+  const badgeMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.5 });
+  const sleeve = new THREE.MeshStandardMaterial({ color: 0xdfe8ee, roughness: 0.15, transparent: true, opacity: 0.35, depthWrite: false });
+  const ribbons = new Map();
+  BADGES.forEach(([, , , col], i) => {
+    const a = (i / BADGES.length) * Math.PI * 2 + 0.3;
+    const dx = Math.cos(a), dz = Math.sin(a);
+    const hook = [dx * 0.15, 1.74, dz * 0.15];
+    limb(o, [dx * 0.02, 1.7, dz * 0.02], hook, 0.007, M.darkMetal, 6);
+    put(o, sph(0.012, M.darkMetal, 8, 6), ...hook);
+    if (!ribbons.has(col)) ribbons.set(col, new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 }));
+    const rib = ribbons.get(col);
+    const drop = 0.32 + (i % 3) * 0.09, bx = dx * 0.2, bz = dz * 0.2, by = 1.74 - drop;
+    // a lanyard is a loop: two strands from the hook to the clip
+    const tx = -dz * 0.035, tz = dx * 0.035;
+    for (const s of [-1, 1]) tube(o, [hook, [dx * 0.17 + s * tx * 0.6, 1.62 - drop * 0.25, dz * 0.17 + s * tz * 0.6], [bx + s * tx * 0.3, by + 0.11, bz + s * tz * 0.3], [bx, by + 0.085, bz]], 0.0045, rib, 16);
+    const b = new THREE.Group();
+    b.position.set(bx, by, bz);
+    b.rotation.y = Math.PI / 2 - a;
+    o.add(b);
+    put(b, box(0.012, 0.012, 0.004, M.steel), 0, 0.085, 0);
+    put(b, atlasLabel(0.09, 0.124, badgeMat, i, 4, 2), 0, 0, 0.0035);
+    put(b, box(0.1, 0.136, 0.006, sleeve), 0, 0, 0);
+  });
+  hall.add({
+    id: 'lanyards', object: o, pos: [4.4, 0.3], rot: -0.35,
+    title: 'Lanyards of the Pilgrimage', date: 'Conference badges, c. 2011 – 2019 CE',
+    provenance: 'One engineer\'s collection, found on a hook behind a door',
+    short: 'Engineers travelled to conferences to hear talks, trade knowledge and collect free T-shirts. The badges were kept long after the talks were forgotten.',
+    long: [
+      'Each year, tens of thousands of engineers gathered at conferences devoted to a language, a tool or a practice. They listened to talks, crowded around speakers afterwards, and carried ideas home to their teams faster than any book could.',
+      'Much of the real exchange happened between sessions, in corridors and queues for coffee, which engineers called the <em>hallway track</em>. The talks were filmed and published, and attendees fully intended to watch the ones they had missed.',
+      'Pilgrims returned with lanyards, stickers, tote bags and T-shirts printed with company logos. Several excavated households hold more conference T-shirts than any other garment, a finding the Habitat hall does not dispute.',
     ],
   });
 }

@@ -11,6 +11,9 @@ export function build(hall) {
   uniform(hall);
   laptop(hall);
   titles(hall);
+  pingPong(hall);
+  pizza(hall);
+  videoCall(hall);
 }
 
 function chair() {
@@ -313,6 +316,189 @@ function titles(hall) {
       'The first <em>computers</em> were not machines but people, very often women, employed to perform calculations by hand. When electronic machines took over the arithmetic, the word moved to the machines, and the people who instructed them became <em>programmers</em>.',
       'Titles multiplied as the field grew: analysts and engineers, webmasters and full-stack developers, reliability engineers and staff engineers. Each new title marked a new specialty, a new layer of the stack, or a recruiter in need of attention.',
       'The last two plates record titles found only in job advertisements. The museum has been unable to verify the existence of either.',
+    ],
+  });
+}
+
+// ---- The ping-pong table ------------------------------------------------------------
+function pingPong(hall) {
+  const o = new THREE.Group();
+  const L = 2.74, Wd = 1.525, Ht = 0.76, T = 0.025;
+  const top = canvasTexture(2048, 1140, (c, w, h) => {
+    c.fillStyle = '#1d4a6b'; c.fillRect(0, 0, w, h);
+    const r = rng(21);
+    for (let i = 0; i < 6000; i++) { c.fillStyle = `rgba(255,255,255,${r() * 0.025})`; c.fillRect(r() * w, r() * h, 3, 3); }
+    c.strokeStyle = '#f2f2ee'; c.lineWidth = 15; c.strokeRect(7, 7, w - 14, h - 14);
+    c.lineWidth = 3; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+    // scuffs where the serves landed
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(255,255,255,0.04)'; c.beginPath(); c.arc(w * (0.15 + r() * 0.7), h * (0.2 + r() * 0.6), 8 + r() * 30, 0, 7); c.fill(); }
+  });
+  put(o, box(L, T, Wd, new THREE.MeshStandardMaterial({ map: top, roughness: 0.55 })), 0, Ht - T / 2, 0);
+  for (const s of [-1, 1]) {
+    put(o, box(L - 0.3, 0.07, 0.04, M.darkMetal), 0, Ht - T - 0.035, s * (Wd / 2 - 0.12));
+    for (const x of [-1, 1]) {
+      put(o, box(0.05, Ht - T - 0.02, 0.05, M.darkMetal), x * (L / 2 - 0.3), (Ht - T) / 2, s * (Wd / 2 - 0.12));
+      put(o, cyl(0.035, 0.035, 0.03, M.black, 14), x * (L / 2 - 0.3), 0.025, s * (Wd / 2 - 0.12), Math.PI / 2, 0, 0);
+    }
+  }
+  put(o, box(0.06, 0.06, Wd - 0.2, M.darkMetal), 0, Ht - T - 0.03, 0);
+  // the net: 15.25 cm high, overhanging the sides
+  const net = canvasTexture(512, 64, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(20,20,22,0.85)'; c.lineWidth = 1.5;
+    for (let x = 0; x <= w; x += 6) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+    for (let y = 0; y <= h; y += 6) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.fillStyle = '#f2f2ee'; c.fillRect(0, 0, w, 7);
+  });
+  put(o, plane(Wd + 0.3, 0.1525, new THREE.MeshStandardMaterial({ map: net, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.8 })), 0, Ht + 0.076, 0, 0, Math.PI / 2, 0);
+  for (const s of [-1, 1]) {
+    put(o, cyl(0.009, 0.009, 0.17, M.darkMetal, 8), 0, Ht + 0.08, s * (Wd / 2 + 0.15));
+    put(o, box(0.05, 0.03, 0.09, M.darkMetal), 0, Ht + 0.01, s * (Wd / 2 + 0.11));
+  }
+  const rubber = [new THREE.MeshStandardMaterial({ color: 0xb8231d, roughness: 0.75 }), new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.75 })];
+  [[-0.95, 0.22, 0.4], [0.85, -0.3, 2.6]].forEach(([x, z, a], i) => {
+    const p = new THREE.Group();
+    p.position.set(x, Ht + 0.008, z);
+    p.rotation.y = a;
+    o.add(p);
+    const blade = put(p, cyl(0.075, 0.075, 0.012, rubber[i], 28), 0, 0, 0); blade.scale.set(1, 1, 1.12);
+    put(p, box(0.1, 0.02, 0.028, M.wood), 0.12, 0.002, 0);
+  });
+  put(o, sph(0.02, M.whitePlastic, 16, 12), 0.3, Ht + 0.02, 0.45);
+  hall.add({
+    id: 'ping-pong', object: o, pos: [0, -1.6],
+    title: 'The Ping-Pong Table', date: 'Workplace amenity, c. 2000 – 2022 CE',
+    provenance: 'Recovered from a start-up office, the net still taut',
+    short: 'Technology companies competed for engineers with free food, beanbags and table tennis. Many engineers swear that the real architecture decisions were made here.',
+    long: [
+      'In the boom years, technology firms lured engineers with perks: free meals, games rooms, nap pods and above all the ping-pong table, which became a symbol of the industry\'s picture of itself as young, playful and generous.',
+      'Economists noticed that sales of ping-pong tables to technology companies rose and fell with the sector\'s fortunes, and in 2016 a newspaper reported a slump in table sales as a sign that the boom was cooling. When hiring slowed, the tables were quietly sold.',
+      'Engineers did play, often while their code was building. Many credit the table with friendships, ideas and at least one repetitive strain injury.',
+    ],
+  });
+}
+
+// ---- Hackathon remains --------------------------------------------------------------
+function pizza(hall) {
+  const o = plinth(0.82, 0.62, 0.8);
+  const t = new THREE.Group();
+  t.position.y = 0.8;
+  o.add(t);
+  const card = new THREE.MeshStandardMaterial({ color: 0xb48a5a, roughness: 0.9 });
+  const inside = canvasTexture(512, 512, (c, w, h) => {
+    c.fillStyle = '#c9a476'; c.fillRect(0, 0, w, h);
+    const r = rng(48);
+    for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(120,70,20,${0.08 + r() * 0.12})`; c.beginPath(); c.ellipse(w * (0.2 + r() * 0.6), h * (0.2 + r() * 0.6), 10 + r() * 40, 8 + r() * 28, r() * 3, 0, 7); c.fill(); }
+  });
+  const insideMat = new THREE.MeshStandardMaterial({ map: inside, roughness: 0.9 });
+  const B = 0.4, bh = 0.045, cx = -0.12;
+  for (let i = 0; i < 4; i++) put(t, box(B, bh, B, card), cx + (i % 2 ? 0.012 : -0.008), bh / 2 + i * bh, (i % 3) * 0.008, 0, (i % 2 ? 0.05 : -0.03), 0);
+  // the top box, open, with one slice left
+  const ob = new THREE.Group();
+  ob.position.set(cx, 4 * bh, 0.01);
+  ob.rotation.y = 0.04;
+  t.add(ob);
+  put(ob, box(B, 0.004, B, insideMat), 0, 0.002, 0);
+  for (const s of [-1, 1]) {
+    put(ob, box(B, bh, 0.005, card), 0, bh / 2, s * B / 2);
+    put(ob, box(0.005, bh, B, card), s * B / 2, bh / 2, 0);
+  }
+  const lid = new THREE.Group();
+  lid.position.set(0, bh, -B / 2);
+  lid.rotation.x = -1.95;
+  ob.add(lid);
+  put(lid, box(B, 0.005, B, card), 0, 0, B / 2);
+  put(lid, plane(B - 0.01, B - 0.01, insideMat), 0, -0.003, B / 2, Math.PI / 2, 0, 0);
+  const cheese = new THREE.MeshStandardMaterial({ color: 0xe8b64c, roughness: 0.6 });
+  const crust = new THREE.MeshStandardMaterial({ color: 0xb9773a, roughness: 0.8 });
+  put(ob, new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 12, 1, false, 0.4, Math.PI / 4), cheese), 0, 0.01, 0);
+  put(ob, torus(0.17, 0.012, crust, 6, 12, Math.PI / 4), 0, 0.012, 0, Math.PI / 2, 0, -0.4 + Math.PI / 2 - Math.PI / 4);
+  for (const [x, z, c] of [[0.24, -0.1, 0x1a7f3c], [0.3, 0.06, 0x2a5bd7], [0.2, 0.14, 0x1a1a1a]]) { const k = can(c); k.position.set(x, 0, z); t.add(k); }
+  const tent = textTexture('HACK NIGHT · 48 h', { w: 768, h: 192, size: 60, weight: '700', color: '#ffffff', bg: '#d6395f' });
+  const tm = new THREE.MeshStandardMaterial({ map: tent, roughness: 0.8 });
+  for (const s of [1, -1]) put(t, plane(0.2, 0.05, tm), 0.25, 0.023, 0.24 + s * 0.012, s * -0.5, s < 0 ? Math.PI : 0, 0);
+  hall.add({
+    id: 'hackathon', object: o, pos: [5.9, 2.4], rot: -2.35,
+    title: 'Hackathon Remains', date: 'Pizza boxes and cans, c. 2015 CE',
+    provenance: 'Excavated at dawn. The last slice was untouched.',
+    short: 'Teams gathered to build something from nothing in a day or two, fuelled by pizza and caffeine. One slice was always left.',
+    long: [
+      'A <em>hackathon</em> was a short, intense event, often a weekend, in which engineers formed small teams and built a working prototype of anything they liked. Companies held them to spark ideas; universities and cities held them for prizes and recruits.',
+      'Sleep was optional and food was free. The menu was almost always pizza, eaten at keyboards, followed by drinks with more caffeine than flavour. The final demonstrations were often given on no sleep at all, of software that worked only as long as nobody clicked in the wrong place.',
+      'Some well-known products began as hackathon projects. Most were abandoned on the Monday, along with the last slice.',
+    ],
+  });
+}
+
+// ---- The grid of faces --------------------------------------------------------------
+function videoCall(hall) {
+  const o = new THREE.Group();
+  const W = 2.4, H = 1.4, y = 1.85;
+  put(o, rbox(W + 0.07, H + 0.07, 0.05, 0.012, M.blackPlastic), 0, y, 0.025);
+  const NAMES = ['Ana', 'Marcus', 'Wei', 'Sofia', 'Jonas', 'Amara', 'Lee', 'Fatima', 'Pat', 'Omar', 'Kenji', 'You'];
+  const tex = canvasTexture(2048, 1196, (c, w, h) => {
+    const r = rng(2020);
+    c.fillStyle = '#16171a'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#c9ccd2'; c.font = `500 30px ${FONT.sans}`; c.textBaseline = 'middle';
+    c.fillText('Weekly Sync (recurring)  ·  00:47:12', 34, 38);
+    const gx = 34, gy = 76, tw = (w - 68 - 3 * 16) / 4, th = (h - 76 - 120 - 2 * 16) / 3;
+    NAMES.forEach((name, i) => {
+      const x = gx + (i % 4) * (tw + 16), yy = gy + ((i / 4) | 0) * (th + 16);
+      const hue = (i * 47 + 20) % 360;
+      if (i === 6) { // a virtual beach
+        const g = c.createLinearGradient(0, yy, 0, yy + th);
+        g.addColorStop(0, '#7cc6ec'); g.addColorStop(0.62, '#bfe6f5'); g.addColorStop(0.63, '#e9d29a'); g.addColorStop(1, '#d8bd7f');
+        c.fillStyle = g;
+      } else c.fillStyle = `hsl(${hue},18%,${26 + r() * 14}%)`;
+      c.fillRect(x, yy, tw, th);
+      if (i === 9) { // camera off
+        c.fillStyle = '#26282d'; c.fillRect(x, yy, tw, th);
+        c.fillStyle = '#5b6be0'; c.beginPath(); c.arc(x + tw / 2, yy + th / 2, 62, 0, 7); c.fill();
+        c.fillStyle = '#fff'; c.font = `600 54px ${FONT.sans}`; c.textAlign = 'center'; c.fillText(name[0], x + tw / 2, yy + th / 2 + 2); c.textAlign = 'left';
+      } else {
+        // shelves, plants and doorways behind each person
+        c.fillStyle = 'rgba(0,0,0,0.18)';
+        if (i % 3 === 0) c.fillRect(x + tw * 0.1, yy + th * 0.25, tw * 0.3, 10);
+        if (i % 4 === 1) c.fillRect(x + tw * 0.72, yy + th * 0.1, tw * 0.18, th * 0.6);
+        c.fillStyle = `hsl(${(hue + 160) % 360},30%,${40 + r() * 20}%)`;
+        c.beginPath(); c.ellipse(x + tw / 2, yy + th + 10, tw * 0.3, th * 0.36, 0, Math.PI, 0); c.fill();
+        c.fillStyle = `hsl(${20 + r() * 20},${30 + r() * 25}%,${35 + r() * 35}%)`;
+        c.beginPath(); c.arc(x + tw / 2, yy + th * 0.5, th * 0.17, 0, 7); c.fill();
+        if (i === 4) { // a cat walks across the keyboard
+          c.fillStyle = '#2b2522'; c.beginPath(); c.ellipse(x + tw * 0.36, yy + th * 0.86, tw * 0.2, th * 0.12, 0, 0, 7); c.fill();
+          c.beginPath(); c.arc(x + tw * 0.2, yy + th * 0.74, th * 0.075, 0, 7); c.fill();
+          for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + tw * 0.2 + s * 14, yy + th * 0.69); c.lineTo(x + tw * 0.2 + s * 22, yy + th * 0.62); c.lineTo(x + tw * 0.2 + s * 2, yy + th * 0.67); c.fill(); }
+        }
+      }
+      if (i === 2) { c.strokeStyle = '#4ade80'; c.lineWidth = 6; c.strokeRect(x + 3, yy + 3, tw - 6, th - 6); }
+      c.font = `500 26px ${FONT.sans}`;
+      c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x + 10, yy + th - 46, c.measureText(name).width + 70, 36);
+      c.fillStyle = '#fff'; c.fillText(name, x + 50, yy + th - 28);
+      if ([1, 5, 8, 10, 11].includes(i)) { // muted
+        c.strokeStyle = '#ff5a4f'; c.lineWidth = 4;
+        c.strokeRect(x + 20, yy + th - 40, 12, 18);
+        c.beginPath(); c.moveTo(x + 16, yy + th - 16); c.lineTo(x + 38, yy + th - 44); c.stroke();
+      }
+    });
+    // the toolbar, and the sentence of the age
+    c.fillStyle = '#0f1012'; c.fillRect(0, h - 110, w, 110);
+    for (let k = 0; k < 5; k++) { c.fillStyle = '#2c2e33'; c.beginPath(); c.arc(w / 2 - 260 + k * 110, h - 55, 34, 0, 7); c.fill(); }
+    c.fillStyle = '#e0453a'; c.beginPath(); c.roundRect(w - 230, h - 82, 180, 54, 27); c.fill();
+    c.fillStyle = '#fff'; c.font = `600 28px ${FONT.sans}`; c.fillText('Leave', w - 175, h - 55);
+    c.fillStyle = 'rgba(20,20,22,0.92)'; c.beginPath(); c.roundRect(w / 2 - 300, h - 210, 600, 72, 36); c.fill();
+    c.fillStyle = '#fff'; c.font = `500 34px ${FONT.sans}`; c.textAlign = 'center'; c.fillText('You are muted. Press M to unmute.', w / 2, h - 174);
+  });
+  put(o, plane(W, H, screenMat(tex, 0.85)), 0, y, 0.052);
+  hall.add({
+    id: 'video-call', object: o, pos: [-7.84, -3.0], rot: Math.PI / 2, wall: true, collide: false,
+    placard: { wall: true, x: 1.65, y: 1.3, z: 0.03 },
+    title: 'The Grid of Faces', date: 'Video meeting, c. 2020 – 2031 CE',
+    provenance: 'Screen recovered with the meeting still in progress',
+    short: 'From 2020, much of the profession worked from home and met through a grid of small windows. The most-spoken sentence of the era was "You\'re on mute."',
+    long: [
+      'In 2020 a pandemic closed offices around the world, and software teams moved, almost overnight, into kitchens and spare rooms. Meetings, stand-ups, interviews and even farewell parties became grids of faces on a screen.',
+      'The format grew its own manners. Cameras were on, or pointedly off. Backgrounds were tidied, blurred or replaced with a beach. Children, pets and delivery drivers appeared without warning. Everyone learned to say "you\'re on mute", and nearly everyone was told it.',
+      'Many engineers never went back to the office. The distributed team, once a curiosity, became the habitat that this hall\'s cubicle had been for the generation before.',
     ],
   });
 }

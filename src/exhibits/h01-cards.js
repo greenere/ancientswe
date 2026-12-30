@@ -17,6 +17,7 @@ export function build(hall, ctx) {
   tapeDrive(hall);
   keypunch(hall);
   mainframe(hall);
+  tabulator(hall);
 }
 
 // ---- The mainframe ------------------------------------------------------------------
@@ -54,8 +55,7 @@ function mainframe(hall) {
   put(o, plane(0.72, 0.06, new THREE.MeshBasicMaterial({ map: tag, transparent: true })), 0, 1.6, 0.152);
   let acc = 0;
   hall.add({
-    id: 'mainframe', object: o, merge: true, pos: [6.75, -6.4], rot: -Math.PI / 2,
-    placard: { x: -1.6, z: 1.3 },
+    id: 'mainframe', object: o, merge: true, pos: [0, -3.6],
     title: 'The Mainframe', date: 'Processor cabinets and operator console, c. 1965 CE',
     provenance: 'Insurance company basement, sealed c. 1979',
     short: 'A whole organisation\'s computing, in one air-conditioned room. Its lamps showed the bits as they changed.',
@@ -135,7 +135,7 @@ function cardDeck(hall) {
   put(top, tray, -0.12, 0, 0, 0, 0.25, 0);
   put(top, loose, 0.22, 0, 0.1, 0, -0.4, 0);
   hall.add({
-    id: 'card-deck', object: group, pos: [-3.4, -6.2],
+    id: 'card-deck', object: group, pos: [-4.6, -4.6], rot: 0.3,
     title: 'A Program, in a Box', date: 'Card deck and tray, c. 1965 CE',
     provenance: 'University computing centre, sub-basement deposit',
     short: 'About 2,000 lines of code. Note the felt-pen stripe drawn diagonally across the top edge.',
@@ -168,7 +168,7 @@ function hamiltonStack(hall) {
   const tag = textTexture('1.65 m', { w: 256, h: 96, size: 52, color: '#e3c07a', font: FONT.serif });
   put(o, plane(0.22, 0.08, new THREE.MeshBasicMaterial({ map: tag, transparent: true })), 0.42, 1.74, 0.0);
   hall.add({
-    id: 'hamilton-stack', object: o, pos: [3.4, -6.3],
+    id: 'hamilton-stack', object: o, pos: [6.2, -7.2], rot: -0.95,
     title: 'The Stack of Hamilton', date: 'Apollo guidance software listings, 1969 CE (reconstruction)',
     provenance: 'Reconstructed from a widely reproduced photograph',
     short: 'Printed source code for the Apollo guidance computer, stacked as tall as the engineer who led its writing.',
@@ -214,7 +214,7 @@ function coreMemory(hall) {
   put(top, box(0.04, 0.28, 0.04, M.darkMetal), 0, 0.14, -0.08, -0.25);
   put(top, frame, 0, 0.24, 0.0, -0.25);
   hall.add({
-    id: 'core-memory', object: group, pos: [-4.4, -1.6],
+    id: 'core-memory', object: group, pos: [-4.4, 0.4], rot: 0.3,
     title: 'Magnetic Core Memory', date: 'Woven plane, c. 1960 – 1975 CE',
     provenance: 'Mainframe salvage, Midwestern strata',
     short: 'Each tiny ring holds one bit. Every one was threaded onto its wires by hand.',
@@ -280,7 +280,7 @@ function flowchartTemplate(hall) {
   put(pencil, cyl(0.0005, 0.004, 0.02, M.wood, 6), 0.095, 0, 0, 0, 0, Math.PI / 2);
   put(top, pencil, 0.1, 0.008, -0.17, 0, 0.5, 0);
   hall.add({
-    id: 'flowchart', object: group, pos: [4.4, -1.6],
+    id: 'flowchart', object: group, pos: [4.4, 0.4], rot: -0.3,
     title: 'Flowcharting Template', date: 'Green acrylic stencil, 1960s – 1980s CE',
     provenance: 'Found in a desk drawer with three pencils and a slide rule',
     short: 'Programs were designed on paper first, as boxes and diamonds, before a single card was punched.',
@@ -382,7 +382,7 @@ function tapeDrive(hall) {
   const name = textTexture('MAGNETIC TAPE UNIT', { w: 512, h: 64, size: 34, color: '#e8eef2', font: FONT.sans, weight: '600' });
   put(o, plane(0.45, 0.056, new THREE.MeshBasicMaterial({ map: name, transparent: true })), 0, 1.86, 0.362);
   hall.add({
-    id: 'tape-drive', object: o, pos: [7.25, -2.4], rot: -Math.PI / 2,
+    id: 'tape-drive', object: o, pos: [7.25, -3], rot: -Math.PI / 2,
     title: 'Reel-to-Reel Tape Drive', date: 'Nine-track magnetic tape unit, c. 1964 – 1985 CE',
     provenance: 'Data centre decommissioning, Atlantic coast',
     short: 'Where the data lived. Its reels jerking back and forth became the period\'s visual shorthand for "computer".',
@@ -433,7 +433,7 @@ function keypunch(hall) {
   put(stool, cyl(0.22, 0.24, 0.03, M.darkMetal, 20), 0, 0.015, 0);
   put(o, stool, -0.05, 0, 0.75);
   hall.add({
-    id: 'keypunch', object: o, pos: [5.0, 1.7], rot: -0.9,
+    id: 'keypunch', object: o, pos: [6.0, 2.6], rot: -2.35,
     title: 'The Keypunch', date: 'Card punch station, after the IBM 029, 1964 CE',
     provenance: 'Reconstruction; keyboard layout as attested',
     short: 'The first "editor". Each keystroke punched a column of holes, permanently. There was no backspace.',
@@ -443,5 +443,90 @@ function keypunch(hall) {
       'The drum in the window held a program card that controlled tab stops and field skips: a program for writing programs. It is among the earliest editor configurations on record.',
     ],
     sound: 'typing',
+  });
+}
+
+// ---- The tabulator ------------------------------------------------------------------
+function tabulator(hall) {
+  const o = new THREE.Group();
+  const iron = new THREE.MeshStandardMaterial({ color: 0x24272b, roughness: 0.45, metalness: 0.6 });
+  const manila = new THREE.MeshStandardMaterial({ color: 0xe8dbb4, roughness: 0.8 });
+  const dx = -0.3;
+  // the desk
+  block(o, 1.15, 0.05, 0.7, M.wood, dx, 0.74, 0);
+  block(o, 1.06, 0.12, 0.62, M.darkWood, dx, 0.62, 0);
+  for (const [x, z] of [[-0.52, -0.29], [0.52, -0.29], [-0.52, 0.29], [0.52, 0.29]]) put(o, cyl(0.028, 0.02, 0.62, M.darkWood, 10), dx + x, 0.31, z);
+  // the counting cabinet: forty dials, each a running total of one fact about the population
+  const r = rng(1890);
+  const dials = canvasTexture(1280, 560, (c, w, h) => {
+    c.fillStyle = '#2a1a0e'; c.fillRect(0, 0, w, h);
+    const R = 46;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 10; i++) {
+      const x = 64 + i * 128, y = 70 + j * 140;
+      c.fillStyle = '#a8843e'; c.beginPath(); c.arc(x, y, R + 7, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#efe7d2'; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#3a3028';
+      for (let k = 0; k < 100; k++) {
+        const a = (k / 100) * Math.PI * 2, l = k % 10 ? 5 : 11;
+        c.lineWidth = k % 10 ? 1.2 : 2.2;
+        c.beginPath();
+        c.moveTo(x + Math.sin(a) * (R - 3), y - Math.cos(a) * (R - 3));
+        c.lineTo(x + Math.sin(a) * (R - 3 - l), y - Math.cos(a) * (R - 3 - l));
+        c.stroke();
+      }
+      for (const [len, lw] of [[R - 10, 2.2], [R - 24, 4]]) {
+        const a = r() * Math.PI * 2;
+        c.lineWidth = lw; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a) * len, y - Math.cos(a) * len); c.stroke();
+      }
+      c.fillStyle = '#3a3028'; c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill();
+    }
+  });
+  block(o, 1.12, 0.64, 0.16, M.darkWood, dx, 0.79, -0.26);
+  block(o, 1.18, 0.045, 0.2, M.wood, dx, 1.43, -0.26);
+  put(o, plane(1.02, 0.446, new THREE.MeshStandardMaterial({ map: dials, roughness: 0.4 })), dx, 1.09, -0.179);
+  put(o, plane(1.02, 0.446, M.glass), dx, 1.09, -0.172);
+  const name = textTexture('ELECTRIC TABULATING SYSTEM · H. HOLLERITH', { w: 1024, h: 64, size: 30, color: '#d8b46a', font: FONT.sans, weight: '600' });
+  put(o, plane(0.74, 0.046, new THREE.MeshBasicMaterial({ map: name, transparent: true })), dx, 1.375, -0.179);
+  // the card press: a pin box hinged over a bed of mercury cups, lifted, a card waiting
+  const px = dx + 0.24, pz = 0.12;
+  block(o, 0.3, 0.035, 0.2, iron, px, 0.79, pz);
+  put(o, box(0.187, 0.002, 0.083, manila), px, 0.827, pz + 0.01);
+  for (const x of [-0.12, 0.12]) block(o, 0.03, 0.12, 0.03, iron, px + x, 0.79, pz - 0.085);
+  const lid = new THREE.Group();
+  lid.position.set(px, 0.905, pz - 0.085);
+  lid.rotation.x = -0.42;
+  block(lid, 0.28, 0.045, 0.19, iron, 0, -0.03, 0.095);
+  put(lid, cyl(0.011, 0.011, 0.26, M.steel, 10), 0, -0.005, 0.32, Math.PI / 2);
+  put(lid, cyl(0.026, 0.022, 0.07, M.darkWood, 14), 0, -0.005, 0.46, Math.PI / 2);
+  o.add(lid);
+  // a stack of the census cards, waiting
+  put(o, box(0.187, 0.05, 0.083, manila), dx - 0.3, 0.79 + 0.025, 0.14, 0, 0.12, 0);
+  // the sorting box: a lid sprang open to tell the clerk where each card belonged
+  const sx = 0.62;
+  block(o, 0.5, 0.36, 0.42, M.wood, sx, 0.56, 0);
+  block(o, 0.52, 0.03, 0.44, M.darkWood, sx, 0.53, 0);
+  for (const [x, z] of [[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.18], [0.22, 0.18]]) block(o, 0.035, 0.53, 0.035, M.darkWood, sx + x, 0, z);
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) {
+    const x = sx - 0.2 + i * 0.08, z = -0.13 + j * 0.13;
+    if (i === 4 && j === 1) {
+      put(o, box(0.066, 0.002, 0.11, M.black), x, 0.921, z);
+      const open = new THREE.Group();
+      open.position.set(x, 0.925, z - 0.058);
+      open.rotation.x = -1.2;
+      block(open, 0.07, 0.01, 0.116, M.darkWood, 0, 0, 0.058);
+      o.add(open);
+    } else block(o, 0.07, 0.01, 0.116, M.darkWood, x, 0.92, z);
+  }
+  hall.add({
+    id: 'tabulator', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    title: 'The Tabulator', date: 'Hollerith electric tabulating machine, 1890 CE (reconstruction)',
+    provenance: 'Reconstruction after the machines of the U.S. Census Office',
+    short: 'The first punched-card machine counted a nation. Every card was a person; every dial, a running total.',
+    long: [
+      'The 1880 United States census took most of a decade to tabulate by hand. For 1890 the Census Office used a machine designed by Herman Hollerith, a former census clerk. Each resident became one punched card, the position of every hole recording a fact: sex, age, birthplace, occupation.',
+      'A clerk laid each card in the press and pulled the handle. Spring-loaded pins passed through the holes into small cups of mercury, closing circuits; the matching dials advanced by one, a bell rang to confirm the count, and a lid on the sorting box sprang open to show where the card should go. A skilled clerk handled thousands of cards a day.',
+      'Hollerith\'s company became part of a 1911 merger that renamed itself International Business Machines in 1924. The punched card stayed the medium of computing for most of the century that followed: every other card in this hall descends from these.',
+    ],
+    sound: 'bell',
   });
 }
