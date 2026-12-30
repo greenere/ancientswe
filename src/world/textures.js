@@ -1,16 +1,17 @@
 // Canvas-based texture helpers. Every surface with writing on it in the museum
-// (placards, screens, tablets, book spines) is painted here at runtime, so the
-// whole collection ships without a single image file.
+// (placards, screens, tablets, book spines) is painted here at runtime.
 import * as THREE from 'three';
 
 export const FONT = {
+  // Read this once, after the page stylesheet has loaded. Maps, tickets and
+  // one-time textures must use the same stack as the HTML interface.
+  display: getComputedStyle(document.documentElement).getPropertyValue('--museum').trim(),
+  // Period typefaces for the objects on display.
   serif: '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
   sans: '"Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif',
   mono: '"SF Mono", Menlo, Monaco, Consolas, "Courier New", monospace',
   type: '"American Typewriter", "Courier New", Courier, monospace',
   hand: '"Marker Felt", "Comic Sans MS", "Chalkboard SE", cursive',
-  // the archive's own voice: a wide, light geometric face for signage and holograms
-  display: '"Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif',
 };
 
 let maxAniso = 8;
@@ -193,16 +194,16 @@ export function placardTexture({ title, date, short, cat }) {
     g.fillStyle = '#f7f4ee'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#1d1b19';
     g.fillRect(0, 0, 10, h);
-    g.font = `600 46px ${FONT.serif}`;
+    g.font = `600 46px ${FONT.display}`;
     let y = drawWrapped(g, title, 44, 74, w - 80, 52);
-    g.font = `italic 28px ${FONT.serif}`;
+    g.font = `500 28px ${FONT.display}`;
     g.fillStyle = '#7a3b1e';
-    g.fillText(date, 44, y + 6);
+    g.fillText(date, 44, y + 6, w - 88);
     y += 54;
     g.fillStyle = '#2b2825';
-    g.font = `25px ${FONT.sans}`;
+    g.font = `25px ${FONT.display}`;
     drawWrapped(g, short, 44, y, w - 84, 33);
-    g.font = `20px ${FONT.mono}`;
+    g.font = `500 20px ${FONT.display}`;
     g.fillStyle = '#8b857c';
     g.fillText(cat, 44, h - 26);
     g.textAlign = 'right';
@@ -385,12 +386,12 @@ export function holoPlacardTexture({ title, date, short, cat, accent = '#7fe3ff'
     let y = drawWrapped(g, title, 44, 80, w - 88, 50);
     g.font = `500 25px ${FONT.display}`;
     g.fillStyle = accent;
-    g.fillText(date, 44, y + 4);
+    g.fillText(date, 44, y + 4, w - 88);
     y += 50;
     g.fillStyle = 'rgba(214,232,240,0.92)';
-    g.font = `25px ${FONT.sans}`;
+    g.font = `25px ${FONT.display}`;
     drawWrapped(g, short, 44, y, w - 88, 33);
-    g.font = `19px ${FONT.mono}`;
+    g.font = `500 20px ${FONT.display}`;
     g.fillStyle = 'rgba(150,200,220,0.7)';
     g.fillText(cat, 44, h - 26);
     g.textAlign = 'right';

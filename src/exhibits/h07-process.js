@@ -1,3 +1,4 @@
+import { kanban as kanbanActivity } from './activities.js';
 // HALL VII: Ceremonies of the Sprint (process, meetings, estimation)
 import * as THREE from 'three';
 import { M, glow } from '../world/materials.js';
@@ -58,6 +59,7 @@ function kanban(hall) {
   put(o, box(1.2, 0.04, 0.08, M.steel), 0, cy - H / 2 - 0.05, 0.08);
   for (const [x, c] of [[-0.3, 0x1f3f8f], [-0.1, 0xb3261e], [0.12, 0x222222]]) put(o, cyl(0.012, 0.012, 0.13, new THREE.MeshStandardMaterial({ color: c }), 10), x, cy - H / 2 - 0.02, 0.08, 0, 0, Math.PI / 2);
   hall.add({
+    action: 'Move the notes', widget: kanbanActivity, merge: true,
     id: 'kanban', object: o, pos: [0, -8.84], wall: true, collide: false,
     placard: { wall: true, x: 2.85, y: 0.95, z: 0.03 },
     title: 'The Board', date: 'Kanban board, sprint 47, c. 2017 CE',
@@ -79,14 +81,15 @@ function standup(hall) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + 0.3;
     const cup = i % 2 === 0;
-    const f = figure(cup ? 'standCup' : 'stand', M.marble, { cup });
+    const f = figure(cup ? 'standCup' : 'stand', M.marble, { cup, glasses: i % 3 === 0, bun: i % 3 === 1 });
     f.position.set(Math.cos(a) * R, 0.12, Math.sin(a) * R);
     f.lookAt(0, 0.12, 0);
-    f.scale.setScalar(0.96 + (i % 3) * 0.03);
+    f.scale.set(.89 + .06 * (i % 4), .9 + .065 * (i % 3), 1);
+    f.rotation.y += Math.sin(i * 1.6) * .35;
     o.add(f);
   }
   hall.add({
-    id: 'standup', object: o, pos: [0, -3.6],
+    id: 'standup', object: o, pos: [0, -2.73], collide: { radius: 1.65 },
     placard: { x: 2.0, z: 1.3 },
     title: 'The Daily Standup', date: 'Marble group, after a scene repeated every weekday, 2001 – 2031 CE',
     provenance: 'Commissioned for this hall',
@@ -121,7 +124,7 @@ function waterfall(hall) {
   });
   block(o, 0.5, 0.04, 0.8, water, 1.35, 0, 0);
   hall.add({
-    id: 'waterfall', object: o, pos: [-4.5, -0.4], rot: 0.45,
+    id: 'waterfall', object: o, pos: [-5.05, 0.5], rot: 1.32,
     title: 'The Waterfall', date: 'Sequential development model, 1970 – c. 2005 CE',
     provenance: 'Fountain built to the classic diagram',
     short: 'Requirements, then design, then code, then testing, each phase flowing down into the next, never back up.',
@@ -163,7 +166,8 @@ function manifesto(hall) {
   put(o, L, -0.36, 0.3, -0.05, 0, 0.08, 0);
   put(o, R, 0.36, 0.3, -0.05, 0, -0.08, 0);
   hall.add({
-    id: 'manifesto', object: o, pos: [4.6, 0.2], rot: -0.45,
+    id: 'manifesto', object: o, pos: [4.9, 0.42], rot: -1.31,
+    placard: { left: true },
     title: 'The Agile Manifesto', date: 'Snowbird, Utah, February 2001 CE',
     provenance: 'Text as published; tablets after a later, reverent tradition',
     short: 'Seventeen engineers at a ski lodge wrote four sentences that reorganised how the world built software.',
@@ -194,7 +198,7 @@ function planningPoker(hall) {
     top.add(card);
   });
   hall.add({
-    id: 'planning-poker', object: group, pos: [5.4, -5.6], rot: -0.5,
+    id: 'planning-poker', object: group, pos: [5.5, -5.86], rot: -0.84,
     title: 'Planning Poker', date: 'Estimation deck, c. 2002 – 2031 CE',
     provenance: 'Deck of thirteen, including the coffee card',
     short: 'Each engineer secretly chose a card estimating a task\'s difficulty. The numbers grew further apart as they grew larger.',
@@ -231,7 +235,7 @@ function gantt(hall) {
   const o = new THREE.Group();
   put(o, framedPanel(4.0, 1.8, tex, { frame: M.trim }), 0, 1.9, 0.03);
   hall.add({
-    id: 'gantt', object: o, pos: [-7.84, -3.2], rot: Math.PI / 2, wall: true, collide: false,
+    id: 'gantt', object: o, pos: [-7.84, -2.66], rot: Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: 2.45, y: 1.3, z: 0.03 },
     title: 'The Master Plan', date: 'Gantt chart, version 14, c. 1998 CE',
     provenance: 'Pinned to a project room wall for nineteen months',
@@ -266,7 +270,7 @@ function burndown(hall) {
   const o = new THREE.Group();
   put(o, framedPanel(2.4, 1.71, tex, { frame: M.trim }), 0, 1.85, 0.03);
   hall.add({
-    id: 'burndown', object: o, pos: [7.84, -3.2], rot: -Math.PI / 2, wall: true, collide: false,
+    id: 'burndown', object: o, pos: [7.84, -2.58], rot: -Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: -1.65, y: 1.3, z: 0.03 },
     title: 'Burndown', date: 'Sprint 47, c. 2017 CE',
     provenance: 'Printed for a retrospective meeting',
@@ -306,7 +310,7 @@ function backlog(hall) {
   const counter = textTexture('1,412 OPEN · 3 IN PROGRESS', { w: 1024, h: 96, size: 44, font: FONT.mono, weight: '500', color: '#ffd27a', bg: '#121212' });
   put(o, plane(0.6, 0.056, new THREE.MeshBasicMaterial({ map: counter })), 0, 0.36, 0.4015);
   hall.add({
-    id: 'backlog', object: o, pos: [-5.4, -5.6], rot: 0.5,
+    id: 'backlog', object: o, pos: [-5.55, -6.33], rot: 0.75,
     title: 'The Backlog', date: 'Every unfinished request of one team, c. 2018 CE',
     provenance: 'Exported from the team\'s tracker in full and printed one ticket to a card',
     short: 'Every idea, request and bug report a team had promised to get to. It only ever grew.',
@@ -353,7 +357,7 @@ function speakerphone(hall) {
   const tm = new THREE.MeshStandardMaterial({ map: tent, roughness: 0.8 });
   for (const s of [1, -1]) put(o, plane(0.24, 0.07, tm), -0.18, top + 0.032, -0.2 + s * 0.017, s * -0.5, s < 0 ? Math.PI : 0, 0);
   hall.add({
-    id: 'speakerphone', object: o, pos: [5.9, 2.4], rot: -2.35,
+    id: 'speakerphone', object: o, pos: [6.4, 2.4], rot: -2.52,
     title: 'The Conference Call', date: 'Three-legged speakerphone, c. 1995 – 2020 CE',
     provenance: 'Recovered from the middle of a meeting-room table, still muted',
     short: 'Teams spread across cities met through this device several times a day. Its most-used phrase was "Sorry, you go ahead."',

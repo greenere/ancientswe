@@ -122,7 +122,13 @@ const PLANET_FRAG = /* glsl */`
       // fine structure the baked map cannot hold: cloud wisps and terrain grain
       vec3 q = normalize(vP) * 60.0;
       float d = noise(q) * 0.5 + noise(q * 2.1) * 0.3 + noise(q * 4.3) * 0.2;
+      // Winds leave narrow bands of bright dust along the darker plains.
+      // Warp them in object space so they turn with Mars at every zoom.
+      vec3 drift = q * vec3(3., 11., 3.) + d * vec3(9., 18., 9.);
+      float dunes = noise(drift) * .54 + noise(drift*2.45) * .26 + noise(drift*6.2)*.2;
+      float relief = noise(q*12. + d*8.)*.64 + noise(q*33.)*.36;
       float bright = dot(s.rgb, vec3(0.33));
+      s.rgb *= vec3(1.04,.95,.89) * (1. + (dunes-.5)*.35 + (relief-.5)*.32);
       s.rgb *= mix(1.0, 0.72 + d * 0.56, detail * (0.5 + bright));
       s.a *= smoothstep(0.3, 0.7, noise(q * 3.0));
     }

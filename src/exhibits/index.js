@@ -1,4 +1,5 @@
 // Hall catalogue: one entry per gallery. Halls I–X plug into the ring's facets 1–10, clockwise.
+import { UPPER } from '../world/decks.js';
 import { PLAN } from '../world/museum.js';
 import { phi } from '../world/geom.js';
 import * as lobby from './lobby.js';
@@ -12,6 +13,7 @@ import * as ceremonies from './h07-process.js';
 import * as oracles from './h08-knowledge.js';
 import * as machines from './h09-operations.js';
 import * as habitat from './h10-habitat.js';
+import * as learning from './h11-ai.js';
 import * as finale from './finale.js';
 import * as ring from './ring.js';
 
@@ -99,7 +101,7 @@ export const HALLS = [
   },
   {
     id: 'machines', num: 9, side: -1, index: 4, builder: machines, accent: '#c0504d',
-    title: 'The Machine Halls', short: 'Operations', era: '1990 – 2030 CE', subtitle: 'Servers, deployments and the pager at 3 a.m.',
+    title: 'On Call', short: 'Operations', era: '1990 – 2030 CE', subtitle: 'Servers, deployments and the pager at 3 a.m.',
     quote: ['Everything fails, all the time.', 'Werner Vogels'],
     intro: [
       'Code is only an intention until it runs. Behind every service stood humming rooms of machines and the engineers who kept them alive, on call, through the night.',
@@ -117,12 +119,17 @@ export const HALLS = [
   },
   {
     id: 'finale', custom: true, cx: 0, cz: 0, rotY: phi(PLAN.bridgeFacet), ceilingH: PLAN.coreH, builder: finale,
-    title: 'The Last Line', short: 'The Core', kicker: 'THE CORE · EPILOGUE', era: 'c. 2031 CE', accent: '#f0d9a8',
+    title: 'The Last Line', short: 'The Core', kicker: 'THE CORE · END OF ACT I', era: 'c. 2031 CE', accent: '#f0d9a8',
+  },
+  {
+    id: 'ai', num: 11, custom: true, level: UPPER, ceilingH: 12, builder: learning,
+    title: 'After the Last Line', short: 'AI', era: 'Artificial intelligence · 1950 – 2847 CE', accent: '#bc9bff',
+    subtitle: 'Act II · Artificial intelligence · Upper deck above the Core',
   },
 ];
 
 // Halls take the ring's facets in order, clockwise from the Atrium gate.
-for (const h of HALLS) if (h.num) h.slot = h.num;
+for (const h of HALLS) if (!h.custom) h.slot = h.num;
 
 export function buildHall(hall, ctx) {
   hall.builder?.build(hall, ctx);

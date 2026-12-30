@@ -2,6 +2,35 @@
 // film grain, applied after tone mapping. And dust: motes drifting in the air around the
 // visitor, so the light has something to fall through.
 import * as THREE from 'three';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+export function createBloom(width, height) {
+  const pass = new UnrealBloomPass(new THREE.Vector2(width, height), .21, .28, .52);
+  pass.materialHighPassFilter.fragmentShader = bloomPrefilter;
+  return pass;
+}
+
+// UnrealBloomPass starts at half resolution. Extract light before averaging the
+// four source pixels, so straddling two bloom texels doesn't switch a lamp off.
+const bloomPrefilter = /* glsl */`
+  uniform sampler2D tDiffuse;
+  uniform float luminosityThreshold;
+  varying vec2 vUv;
+
+  vec3 lightAt(vec2 uv) {
+    vec3 c = clamp(texture2D(tDiffuse, uv).rgb, 0., 65504.);
+    float l = dot(c, vec3(.2126, .7152, .0722));
+    float knee = .5 * luminosityThreshold;
+    float x = clamp(l - luminosityThreshold + knee, 0., 2. * knee);
+    float bright = max(l - luminosityThreshold, x * x / (4. * knee));
+    return c * (bright / max(l, .0001));
+  }
+  void main() {
+    vec2 d = .5 / vec2(textureSize(tDiffuse, 0));
+    vec3 sum = lightAt(vUv + d) + lightAt(vUv - d)
+             + lightAt(vUv + vec2(d.x, -d.y)) + lightAt(vUv + vec2(-d.x, d.y));
+    gl_FragColor = vec4(.25 * sum, 1.);
+  }`;
 
 export const FinishShader = {
   name: 'FinishShader',
@@ -23,7 +52,7 @@ export const FinishShader = {
       vec2 d = vUv - 0.5;
       float r2 = dot(d, d);
       // lens fringing: red and blue part a little toward the edges, none at the centre
-      vec2 off = d * r2 * 0.0065;
+      vec2 off = d * r2 * 0.001;
       vec3 c = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
       // grade: cool shadows, faintly warm highlights, a gentle S-curve
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -31,9 +60,9 @@ export const FinishShader = {
       c += vec3(0.014, 0.006, -0.01) * smoothstep(0.55, 1.0, l);
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.16);
       // vignette
-      c *= mix(1.0, smoothstep(0.92, 0.2, length(d * vec2(1.0, 0.82)) * 1.2), 0.32);
+      c *= mix(1.0, smoothstep(0.92, 0.2, length(d * vec2(1.0, 0.82)) * 1.2), 0.16);
       // grain, finer than a pixel at high density
-      c += (hash(floor(vUv * uRes) + fract(uTime * 7.3) * 113.0) - 0.5) * 0.022;
+      c += (hash(floor(vUv * uRes) + fract(uTime * 7.3) * 113.0) - 0.5) * 0.006;
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }`,
 };

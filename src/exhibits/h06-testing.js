@@ -1,3 +1,4 @@
+import { flakyTest as flakyTestActivity } from './activities.js';
 // HALL VI: The Trials (testing, builds and code review)
 import * as THREE from 'three';
 import { M, screenMat, glow } from '../world/materials.js';
@@ -54,7 +55,8 @@ function lgtm(hall) {
   });
   put(top, plane(0.24, 0.12, new THREE.MeshStandardMaterial({ map: ink, roughness: 0.9 })), 0.18, 0.002, 0.24, -Math.PI / 2, 0, 0.1);
   hall.add({
-    id: 'lgtm', object: group, pos: [-4.6, -4.6], rot: 0.3,
+    id: 'lgtm', object: group, pos: [-4.6, -5.17], rot: 1.02,
+    placard: { left: true },
     title: 'LGTM', date: 'Code review approval, c. 2008 – 2031 CE',
     provenance: 'Stamp and pull request #4812',
     short: '"Looks good to me." The most common verdict of code review, often applied to changes too large for anyone to read.',
@@ -90,7 +92,7 @@ function pyramid(hall) {
   for (let i = 0; i < n; i++) { m4.makeTranslation(-0.75 + r() * 1.5, 0.12 + r() * 0.1, 0.481); checks.setMatrixAt(i, m4); }
   o.add(checks);
   hall.add({
-    id: 'test-pyramid', object: o, pos: [4.6, -4.6], rot: -0.3,
+    id: 'test-pyramid', object: o, pos: [4.8, -5.01], rot: -0.93,
     title: 'The Test Pyramid', date: 'Testing doctrine, popularised c. 2009 CE',
     provenance: 'Model built to the canonical proportions',
     short: 'Many small, fast tests at the bottom; a few slow, whole-system tests at the top. Most real projects were shaped like an ice cream cone.',
@@ -120,7 +122,7 @@ function lavaLamps(hall) {
     lamps.push({ blobs, glass, blobMat, glow });
   }
   hall.add({
-    id: 'lava-lamps', object: o, pos: [-4.4, 0.4], rot: 0.3,
+    id: 'lava-lamps', object: o, pos: [-4.85, 0.41], rot: 1.3,
     title: 'Build Status Lamps', date: 'Continuous integration indicators, c. 2004 CE',
     provenance: 'Recovered from a team area, still plugged in',
     short: 'A green lamp when the automated build passed, a red one when someone had broken it. The red lamp took a while to heat up, which gave you a few minutes to fix it.',
@@ -154,7 +156,8 @@ function flakyTest(hall) {
   let next = 0;
   const g = new THREE.Color(0x3fdc7a), rd = new THREE.Color(0xff4a3a);
   hall.add({
-    id: 'flaky', object: group, pos: [4.4, 0.4], rot: -0.3,
+    action: 'Run the test', widget: flakyTestActivity,
+    id: 'flaky', object: group, pos: [4.85, 0.41], rot: -1.3,
     title: 'The Flaky Test', date: 'Specimen, c. 2018 CE',
     provenance: 'It passed when we catalogued it. Then it failed.',
     short: 'A test that sometimes passes and sometimes fails, without any change to the code. Watch it for a while.',
@@ -164,9 +167,9 @@ function flakyTest(hall) {
       'Large organisations maintained quarantines for flaky tests, where they were kept, unrun, for years.',
     ],
     update(t) {
-      if (t < next) return;
+      if (this.result == null && t < next) return;
       next = t + 0.6 + Math.random() * 2.2;
-      const c = Math.random() < 0.7 ? g : rd;
+      const c = (this.result ?? Math.random() < 0.7) ? g : rd;
       liquid.color.copy(c); liquid.emissive.copy(c);
     },
   });
@@ -344,7 +347,7 @@ function suite(hall) {
   o.add(live);
   const gridTop = cy + PH / 2 - (gridH - gh) / 2 / TH * PH, gridSpan = gh / TH * PH;
   hall.add({
-    id: 'suite', object: o, pos: [0, -3.2], field: false, merge: true, keep: [live],
+    id: 'suite', object: o, pos: [0, -2.82], collide: { radius: 1.2 }, field: false, merge: true, keep: [live],
     title: 'The Suite', date: 'Monument to an automated test suite, c. 2019 CE',
     provenance: `Built from a recovered test run: ${n.toLocaleString('en-US')} tests, one failure`,
     short: 'Every light is one automated test. All of them pass but one, and the one is all anyone will talk about.',
@@ -391,7 +394,7 @@ function tdd(hall) {
   });
   const bead = put(ring, sph(0.03, glow(0xffffff, 2.2), 16, 12), 0, R, 0.05);
   hall.add({
-    id: 'tdd', object: o, pos: [-6.2, -7.2], rot: 0.95, merge: true, keep: [bead],
+    id: 'tdd', object: o, pos: [-6.25, -6.95], rot: 0.55, merge: true, keep: [bead],
     title: 'Red, Green, Refactor', date: 'Test-driven development, after Kent Beck, 2002 CE',
     provenance: 'Kinetic sculpture. The light goes round at the pace its devotees recommended.',
     short: 'Write a test that fails. Make it pass. Tidy up. Repeat. The cycle of test-driven development, turning forever.',
@@ -432,7 +435,7 @@ function hourglass(hall) {
   const plate = textTexture('[ 63%] Building CXX object core/engine.cpp.o', { w: 1024, h: 96, size: 34, font: FONT.mono, weight: '500', color: '#9fe3b8', bg: '#0c1210' });
   put(o, plane(0.5, 0.047, new THREE.MeshBasicMaterial({ map: plate })), 0, 0.6, 0.3115);
   hall.add({
-    id: 'long-build', object: o, pos: [6.2, -7.2], rot: -0.95, merge: true, keep: [sand],
+    id: 'long-build', object: o, pos: [6.5, -7.02], rot: -0.61, merge: true, keep: [sand],
     title: 'The Long Build', date: 'Hourglass, after the wait for a compiler, all eras',
     provenance: 'Calibrated to one full rebuild of a large C++ project',
     short: 'Before a change could be tried, the program had to be built. For large programs that took minutes or hours, and engineers learned to fill the time.',

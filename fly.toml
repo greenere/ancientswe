@@ -1,0 +1,27 @@
+# Supply the name of an existing API app with --app. Never deploy the museum here.
+primary_region = "sjc"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  MASE_ALLOWED_ORIGIN = "https://greenere.github.io"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_start_machines = true
+  auto_stop_machines = "stop"
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/guestbook"
+    interval = "60s"
+    timeout = "8s"
+    grace_period = "15s"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "256mb"

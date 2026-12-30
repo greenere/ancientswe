@@ -1,6 +1,7 @@
+import { tabWidth } from './activities.js';
 // HALL III: The Tongues (programming languages and their quarrels)
 import * as THREE from 'three';
-import { M } from '../world/materials.js';
+import { M, neon } from '../world/materials.js';
 import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, vitrine, torus, rbox, limb, proximityNeon, atlasLabel } from '../world/props.js';
 import { mergeStatic } from '../world/merge.js';
 import { canvasTexture, FONT, textTexture, carvedTexture, drawWrapped, rng } from '../world/textures.js';
@@ -81,7 +82,7 @@ function semicolon(hall) {
   }
   o.add(s);
   hall.add({
-    id: 'semicolon', object: o, pos: [-4.6, -4.2], rot: 0.3,
+    id: 'semicolon', object: o, pos: [-4.75, -5.06], rot: 1.09,
     title: 'The Semicolon', date: 'Black marble, after the statement terminator, 1958 – 2031 CE',
     provenance: 'Commissioned for this hall',
     short: 'The most consequential punctuation mark in history. Omitting one could stop an entire program from being built.',
@@ -129,7 +130,8 @@ function tabsSpaces(hall) {
     put(o, plane(0.22, 0.055, new THREE.MeshStandardMaterial({ map: lt, transparent: true })), x * 0.8, 0.7, 0.301);
   }
   hall.add({
-    id: 'tabs-spaces', object: o, pos: [4.6, -4.2], rot: -0.3,
+    action: 'Balance the scale', widget: tabWidth,
+    id: 'tabs-spaces', object: o, pos: [4.75, -5.18], rot: -0.95,
     title: 'Tabs versus Spaces', date: 'Balance, c. 1970 – 2031 CE',
     provenance: 'The scale has never settled',
     short: 'One Tab key against four presses of the space bar. The debate over how to indent code was never resolved.',
@@ -139,7 +141,7 @@ function tabsSpaces(hall) {
       'Some teams resolved the matter by installing tools that reformatted every file automatically, so nobody had to decide. This is widely regarded as the first case of engineers delegating a decision to a machine because they could not bear to make it themselves.',
     ],
     update(t) {
-      const a = Math.sin(t * 0.45) * 0.1;
+      const a = this.tabWidth ? Math.sign(this.tabWidth - 4) * 0.12 : Math.sin(t * 0.45) * 0.1;
       beam.rotation.z = a;
       for (const p of pans) p.rotation.z = -a;
     },
@@ -153,7 +155,7 @@ function nullCase(hall) {
   put(top, plane(0.2, 0.075, new THREE.MeshStandardMaterial({ map: lt, roughness: 0.6 })), 0, 0.003, 0.18, -Math.PI / 2);
   put(top, box(0.12, 0.004, 0.12, new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.5 })), 0, 0.002, -0.05);
   hall.add({
-    id: 'null', object: group, pos: [-4.4, 0.3], rot: 0.3,
+    id: 'null', object: group, pos: [-4.85, 0.46], rot: 1.3,
     title: 'The Null Reference', date: 'ALGOL W, 1965 CE',
     provenance: 'Case intentionally empty',
     short: 'This case contains nothing. Programs that touched it crashed. Its inventor called it his billion-dollar mistake.',
@@ -190,7 +192,8 @@ function parenJar(hall) {
   const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.202, 0.202, 0.09, 40, 1, true, -0.6, 1.2), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.8 }));
   put(jar, lab, 0, 0.2, 0);
   hall.add({
-    id: 'parens', object: o, pos: [4.4, 0.3], rot: -0.3,
+    id: 'parens', object: o, pos: [4.85, 0.46], rot: -1.3,
+    placard: { left: true },
     title: 'Jar of Closing Parentheses', date: 'Lisp, 1958 CE onward',
     provenance: 'Collected from the ends of Lisp programs',
     short: 'Lisp wrote everything in nested brackets. Programs commonly ended in long runs of closing parentheses, collected here.',
@@ -302,7 +305,7 @@ function familyTree(hall) {
   });
   const labelMat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false });
   const nodeMat = proximityNeon(accent, 1.25, 0.55);
-  const edgeMat = proximityNeon(accent, 0.55, 0.45);
+  const edgeMat = proximityNeon(accent, .73, .76);
 
   const tree = new THREE.Group();
   tree.position.y = 0.12;
@@ -341,8 +344,58 @@ function familyTree(hall) {
   });
   mergeStatic(tree, () => false);
 
+  // Only the selected node and its immediate influences are overlaid. The
+  // original tree stays batched, including its atlas of small nameplates.
+  const trace = new THREE.Group();
+  tree.add(trace);
+  const gold = neon(0xffb44b, 1.35);
+  const nameplate = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false });
+  let facing = null;
+  function clearTrace() {
+    for (const item of trace.children) item.geometry.dispose();
+    trace.clear();
+    labelMat.visible = true;
+    facing = null;
+  }
+  function explore(el) {
+    el.innerHTML = '<p>Choose a language to turn it towards you. Follow the gold lines back one generation at a time.</p><select class="language-picker" aria-label="Programming language"></select><p role="status"></p><div class="influences"></div>';
+    const select = el.querySelector('select'), row = el.querySelector('.influences');
+    for (const [name, year] of TREE) select.add(new Option(name+' · '+year, name));
+    function focus(name) {
+      clearTrace();
+      select.value = name;
+      facing = -A[name];
+      const index = TREE.findIndex(item => item[0] === name);
+      const parents = TREE[index][3];
+      // The fine labels overlap in a head-on view. Bring one to the front
+      // while the visitor is tracing a lineage and restore the atlas on exit.
+      labelMat.visible = false;
+      const [x,y,z] = P[name];
+      const dx = Math.sin(A[name]), dz = Math.cos(A[name]);
+      put(trace, box(1.06,.29,.012,M.frame),x+.1*dx,y+.226,z+.1*dz,0,A[name]);
+      put(trace, atlasLabel(1.1,.275,nameplate,index,COLS,ROWS),x+.11*dx,y+.226,z+.11*dz,0,A[name]);
+      put(trace, sph(.065, gold), ...P[name]);
+      row.replaceChildren();
+      el.querySelector('[role=status]').textContent = parents.length
+        ? 'This sculpture traces '+name+' back to '+parents.join(' and ')+'.'
+        : name+' is a root of this tree. Its earlier influences lie outside this collection.';
+      for (const parent of parents) {
+        limb(trace, P[parent], P[name], .017, gold);
+        put(trace, sph(.052, gold), ...P[parent]);
+        const key = document.createElement('button');
+        key.textContent = parent;
+        key.onclick = () => { focus(parent); select.focus(); };
+        row.append(key);
+      }
+    }
+    select.onchange = () => focus(select.value);
+    focus('TypeScript');
+    return clearTrace;
+  }
+
   hall.add({
-    id: 'family-tree', object: o, pos: [0, -3.2], field: false, merge: true, keep: [tree],
+    id: 'family-tree', object: o, pos: [0, -2.78], collide: { radius: 1.62 }, field: false, merge: true, keep: [tree],
+    placard: { x: 1.76, z: 1.38 },
     title: 'The Family Tree of Tongues', date: 'Lineage sculpture, 28 languages, 1957 – 2016 CE',
     provenance: 'Assembled from the languages\' own accounts of their ancestry',
     short: 'Height is time. Every line is an influence: a language borrowing the ideas, the syntax or the mistakes of an older one.',
@@ -352,7 +405,14 @@ function familyTree(hall) {
       'The branches cross constantly. Java took its syntax from C++ and its manners from Smalltalk. JavaScript borrowed the look of Java and the soul of Scheme. TypeScript, a later graft, added the type system its parent had refused for seventeen years.',
       'NOTE: The tree turns slowly so that every name passes the visitor in turn. Several factions have petitioned the museum to place their language higher. Height is time, and time is not negotiable.',
     ],
-    update(t) { tree.rotation.y = t * 0.035; },
+    action: 'Trace a language', widget: explore,
+    update(t,dt,ex,{ player }) {
+      if (facing === null) tree.rotation.y += dt*.035;
+      else {
+        const gap = facing - tree.rotation.y;
+        tree.rotation.y += Math.atan2(Math.sin(gap), Math.cos(gap)) * (player.reduceMotion ? 1 : 1-Math.exp(-5*dt));
+      }
+    },
   });
 }
 
@@ -380,7 +440,7 @@ function gotoSign(hall) {
   put(o, plane(0.64, 0.155, new THREE.MeshStandardMaterial({ map: plate, roughness: 0.45 })), 0, 1.58, 0.059);
   for (const y of [1.58, 1.88, 2.16]) put(o, box(0.09, 0.035, 0.07, M.darkMetal), 0, y, 0.02);
   hall.add({
-    id: 'goto', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    id: 'goto', object: o, pos: [-6.45, -7], rot: 0.45,
     title: 'Go To Statement Considered Harmful', date: 'Street sign, after a letter by Edsger W. Dijkstra, March 1968 CE',
     provenance: 'Origin unknown; the curators suspect a student union',
     short: 'One statement let a program jump to any line it liked. Dijkstra argued that it turned code into a maze, and a generation of languages took the sign to heart.',
@@ -435,7 +495,7 @@ function helloWorld(hall) {
     put(leaf, plane(0.19, 0.27, new THREE.MeshStandardMaterial({ map: s < 0 ? left : right, roughness: 0.85 })), s * 0.1, 0.0195, 0, -Math.PI / 2, 0, 0);
   }
   hall.add({
-    id: 'hello-world', object: group, pos: [5.6, 2.2], rot: -2.35,
+    id: 'hello-world', object: group, pos: [6.48, 2.53], rot: -2.53,
     title: 'hello, world', date: 'Opening pages of a 1978 programming manual (facsimile)',
     provenance: 'Lent by the Atrium, which keeps the stone version',
     short: 'The first program almost every engineer wrote: two words printed to the screen, to prove that everything worked.',

@@ -23,11 +23,16 @@ function toWorldDir(b, lx, lz) {
   return [lx * b.c + lz * b.s, -lx * b.s + lz * b.c];
 }
 
-// Push a circle (x, z, r) out of the box. Returns [x, z] (unchanged if no contact).
+// Push the visitor out of a solid footprint. Return null if clear.
 export function pushCircle(b, x, z, r) {
   const dx = x - b.cx, dz = z - b.cz;
   const reach = b.br + r;
-  if (dx * dx + dz * dz > reach * reach) return null;
+  if (dx * dx + dz * dz >= reach * reach) return null;
+  if (b.radius) {
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-9) return [b.cx + reach, b.cz];
+    return [b.cx + dx * reach/d, b.cz + dz * reach/d];
+  }
   const [lx, lz] = toLocal(b, x, z);
   const qx = Math.max(-b.hx, Math.min(lx, b.hx)), qz = Math.max(-b.hz, Math.min(lz, b.hz));
   let ox = lx - qx, oz = lz - qz;

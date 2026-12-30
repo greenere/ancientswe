@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!server.js
+!scripts/
+scripts/*
+!scripts/site.js
+!api/
+api/*
+!api/guestbook.js

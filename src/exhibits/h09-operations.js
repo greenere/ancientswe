@@ -1,4 +1,5 @@
-// HALL IX: The Machine Halls (servers, deployments, on-call)
+import { uptime } from './activities.js';
+// HALL IX: On Call (servers, deployments, on-call)
 import * as THREE from 'three';
 import { M, screenMat } from '../world/materials.js';
 import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, tube, torus } from '../world/props.js';
@@ -46,7 +47,7 @@ function racks(hall) {
   const green = new THREE.Color(0x3dff7a), amber = new THREE.Color(0xffb02e), off = new THREE.Color(0x0b1a10);
   let acc = 0;
   hall.add({
-    id: 'racks', object: o, merge: true, pos: [-5.4, -6.2], rot: 0.25,
+    id: 'racks', object: o, merge: true, pos: [-5.52, -6.05], rot: 0.68,
     title: 'Server Racks', date: 'Data centre cabinets, c. 2012 CE',
     provenance: 'Two of an estimated ten million racks of the period',
     short: 'Where the code actually ran. Each slot held a computer; each blinking light was a disk or a network port at work.',
@@ -79,7 +80,7 @@ function pager(hall) {
   top.add(p);
   put(top, box(0.2, 0.02, 0.14, M.darkWood), 0, 0.01, 0);
   hall.add({
-    id: 'pager', object: group, pos: [-4.4, 0.3], rot: 0.35,
+    id: 'pager', object: group, pos: [-4.85, 0.41], rot: 1.3,
     title: 'The Pager', date: 'On-call pager, c. 2003 CE',
     provenance: 'Recovered from a bedside table',
     short: 'Software could break at any hour, so someone was always on call. This device woke them.',
@@ -96,6 +97,11 @@ function pager(hall) {
 function dnsGarden(hall) {
   const o = new THREE.Group();
   const W = 2.8, D = 1.9;
+  // Lift the garden to reading height and keep the same footprint.
+  const stand = new THREE.Group();
+  block(stand, W-.16, .49, D-.16, M.plinthDark);
+  block(stand, W-.06, .025, D-.06, M.brass, 0, .49);
+  put(stand, o, 0, .515);
   block(o, W + 0.2, 0.22, D + 0.2, M.darkWood, 0, 0, 0);
   const sand = canvasTexture(1024, 700, (g, w, h) => {
     g.fillStyle = '#d9d2c2'; g.fillRect(0, 0, w, h);
@@ -132,7 +138,7 @@ function dnsGarden(hall) {
   put(stele, new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.12), [sm, sm, sm, sm, new THREE.MeshStandardMaterial({ map: hk, roughness: 0.85 }), sm]), 0, 0.25, 0);
   put(o, stele, 0.55, 0.22, D / 2 - 0.05, -0.25, 0, 0);
   hall.add({
-    id: 'dns', object: o, pos: [0, -2.4], collide: [W + 0.2, D + 0.2],
+    id: 'dns', object: stand, pos: [0, -2.4], collide: [W + 0.2, D + 0.2],
     placard: { x: 1.85, z: 1.2 },
     title: 'It Was DNS', date: 'Rock garden with haiku, after an anonymous poem of the 2010s',
     provenance: 'The poem circulated among system administrators for two decades',
@@ -164,14 +170,14 @@ function fridaySign(hall) {
   sign.position.set(0, 1.95, 0.05);
   o.add(sign);
   hall.add({
-    id: 'friday', object: o, pos: [5.5, 2.5], rot: -2.4, spot: false,
+    id: 'friday', object: o, pos: [6.6, 2.57], rot: -2.55, spot: false,
     title: 'No Deploys on Friday', date: 'Folk regulation, c. 2010 – 2031 CE',
     provenance: 'Sign stolen from an engineering floor (repatriated)',
     short: 'Never release changes on a Friday, or you will spend the weekend fixing them.',
     long: [
       'Releasing new code to production, <em>deploying</em>, was the moment of maximum risk. Bugs that hid through every test appeared within minutes of real users arriving. Engineers learned that a deploy on Friday afternoon tended to fail on Friday evening, and be fixed on Saturday.',
       'The rule against Friday deploys was never written into any standard, yet it was observed across the industry with near-religious consistency. Some argued it was a symptom of fragile systems, and that a healthy team should be able to deploy any day. They mostly made this argument on Mondays.',
-      'The sign faces the doorway, so that it is the last thing visitors see when leaving the Machine Halls. This is deliberate.',
+      'The sign faces the doorway. It is the last thing visitors see as they leave Hall IX. This is deliberate.',
     ],
   });
 }
@@ -200,7 +206,8 @@ function helm(hall) {
   put(o, plane(0.5, 0.88, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: THREE.DoubleSide })), 0.62, 1.0, 0.1, 0, -0.4, 0);
   put(o, cyl(0.02, 0.02, 0.56, M.darkWood, 10), 0.62, 1.45, 0.1, 0, -0.4, Math.PI / 2);
   hall.add({
-    id: 'helm', object: o, pos: [4.6, 0.3], rot: -0.35,
+    id: 'helm', object: o, pos: [4.98, 0.57], rot: -1.26,
+    placard: { left: true },
     title: 'The Helm', date: 'Container orchestration, 2014 – 2031 CE',
     provenance: 'Wheel of seven spokes, with configuration scroll',
     short: 'Software to steer fleets of other software. It was configured in long scrolls of indented text, where a single wrong space could sink the ship.',
@@ -239,7 +246,7 @@ function container(hall) {
   put(c, plane(0.4, 0.075, new THREE.MeshBasicMaterial({ map: lt, transparent: true })), -0.08, 0.15, 0.1561);
   put(top, c, -0.06, 0.02, 0, 0, 0.5, 0);
   hall.add({
-    id: 'container', object: group, pos: [5.0, -5.2], rot: -0.35,
+    id: 'container', object: group, pos: [5.33, -5.75], rot: -0.8,
     title: 'Then We\'ll Ship Your Machine', date: 'Software containers, 2013 CE onward',
     provenance: 'Scale model. Visitors from Hall IV will recognise the passenger.',
     short: 'A developer said, "It works on my machine." The reply came: "Then we\'ll ship your machine." So they did.',
@@ -322,6 +329,7 @@ function nines(hall) {
   });
   put(o, plane(W - 0.08, H - 0.08, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.32, roughness: 0.35, metalness: 0.5 })), 0, y, 0.051);
   hall.add({
+    action: 'Simulate an outage', widget: uptime, merge: true,
     id: 'nines', object: o, pos: [-7.84, -3.0], rot: Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: 1.7, y: 1.3, z: 0.03 },
     title: 'The Nines', date: 'Availability table, after a service-level agreement, c. 2005 – 2031 CE',
@@ -368,7 +376,7 @@ function cables(hall) {
   const tag = textTexture('DO NOT UNPLUG', { w: 512, h: 128, size: 56, weight: '700', color: '#1a1a1a', bg: '#f2d23a' });
   put(o, plane(0.16, 0.04, new THREE.MeshStandardMaterial({ map: tag, roughness: 0.7, side: THREE.DoubleSide })), -0.2, 1.22, 0.3, 0.1, 0, 0.18);
   hall.add({
-    id: 'cables', object: o, pos: [7.84, -3.0], rot: -Math.PI / 2, wall: true, collide: false,
+    id: 'cables', object: o, pos: [7.84, -2.5], rot: -Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: 1.25, y: 1.3, z: 0.03 },
     title: 'The Patch Panel', date: 'Network cabling from a server room, c. 2008 CE',
     provenance: 'Removed intact. Nobody dared to unplug anything.',

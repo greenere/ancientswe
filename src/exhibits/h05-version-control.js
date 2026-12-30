@@ -1,6 +1,7 @@
+import { resolveConflict } from './activities.js';
 // HALL V: The Branching Ages (version control)
 import * as THREE from 'three';
-import { M, screenMat } from '../world/materials.js';
+import { M, screenMat, neon } from '../world/materials.js';
 import { put, box, cyl, sph, plane, block, plinth, caseOnPlinth, rbox, framedPanel, limb, torus, label, proximityNeon, atlasLabel } from '../world/props.js';
 import { canvasTexture, FONT, textTexture, carvedTexture, drawWrapped, screenTexture } from '../world/textures.js';
 
@@ -20,8 +21,12 @@ export function build(hall) {
 function commitGraph(hall) {
   const o = new THREE.Group();
   block(o, 7.0, 0.15, 0.7, M.plinthDark, 0, 0, 0);
-  const branch = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.3 });
-  const C = { main: branch(0x4a7fd6), feat: branch(0x3fae6a), hot: branch(0xd9483b), exp: branch(0xe39b2d) };
+  const branch = color => {
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .78, roughness: .3, metalness: .3 });
+    mat.userData.noMerge = true;
+    return mat;
+  };
+  const C = { main: branch(0x579fff), feat: branch(0x46df97), hot: branch(0xff6356), exp: branch(0xffab36) };
   const node = (x, y, mat) => put(o, sph(0.075, mat, 24, 16), x, y, 0);
   const link = (a, b, mat) => limb(o, [a[0], a[1], 0], [b[0], b[1], 0], 0.022, mat, 8);
   const Y = { main: 1.35, feat: 2.05, hot: 0.75, exp: 2.75 };
@@ -47,9 +52,10 @@ function commitGraph(hall) {
   // supports
   for (const x of [-3.2, 3.3]) put(o, cyl(0.02, 0.02, Y.main - 0.15, M.brass, 8), x, 0.15 + (Y.main - 0.15) / 2, 0);
   for (const x of [0.3]) put(o, cyl(0.015, 0.015, Y.hot - 0.15, M.brass, 8), x, 0.15 + (Y.hot - 0.15) / 2, 0);
-  put(o, cyl(0.012, 0.012, 6 - Y.exp, M.darkMetal, 6), -0.6, Y.exp + (6 - Y.exp) / 2, 0);
-  put(o, cyl(0.012, 0.012, 6 - Y.exp, M.darkMetal, 6), 2.4, Y.exp + (6 - Y.exp) / 2, 0);
-  put(o, cyl(0.012, 0.012, 6 - Y.feat, M.darkMetal, 6), -1.0, Y.feat + (6 - Y.feat) / 2, -0.01);
+  // Brace the upper nodes against the wall so no wires cross the hall title.
+  for (const [x,y] of [[-.6,Y.exp],[2.4,Y.exp],[-1,Y.feat]]) {
+    put(hall.group, cyl(.016,.016,1.6,M.darkMetal,6), x,y,-8.06,Math.PI/2);
+  }
   // labels
   const tag = (t, x, y, col) => {
     const tx = textTexture(t, { w: 640, h: 96, size: 46, color: '#f2ede4', font: FONT.mono, weight: '500', bg: col });
@@ -60,8 +66,56 @@ function commitGraph(hall) {
   tag('feature/login', fx[2], Y.feat + 0.2, '#257045');
   tag('hotfix/1.2.1', 0.3, Y.hot - 0.2, '#8f2a22');
   tag('experiment-DO-NOT-MERGE', 1.3, Y.exp + 0.2, '#8f5e14');
+  const markers = new THREE.Group();
+  o.add(markers);
+  const tracks = [
+    [C.main, 'Main', mainX.map(x => [x, Y.main]),
+      'The blue line carries the released work. Watch where the red and green lines join it.'],
+    [C.feat, 'Login', [[-2,Y.main], ...fx.map(x => [x,Y.feat]), [1.6,Y.main]],
+      'Five changes on the green line built a login feature. While they worked, the main line kept moving.'],
+    [C.hot, 'Hotfix', [[-.2,Y.main],[.3,Y.hot],[1,Y.main]],
+      'One urgent repair left the main line and returned before the login feature was ready.'],
+    [C.exp, 'Experiment', [[-1,Y.feat], ...ex.map(x => [x,Y.exp])],
+      'The orange line starts on the login branch. It never rejoins either line. The experiment survived in the archive.'],
+  ].map(([material, name, points, text]) => ({
+    material, name, points, text, bead: put(markers, sph(.097, neon(material.color, 2.5),16,10),0,1.35),
+  }));
+  let selected, progress = 0;
   hall.add({
-    id: 'commit-graph', object: o, pos: [0, -5.4], collide: [7.0, 0.7],
+    merge: true, keep: [markers], action: 'Trace a branch',
+    widget(el) {
+      el.innerHTML = '<p>Follow a change from left to right. Which branch never made it into a release?</p><div class="branch-keys" role="group" aria-label="Choose a branch"></div><p role="status"></p>';
+      const buttons = el.querySelector('.branch-keys');
+      for (const track of tracks) {
+        const key = document.createElement('button');
+        key.textContent = track.name;
+        key.style.setProperty('--tint','#'+track.material.color.getHexString());
+        key.onclick = () => {
+          selected = track;
+          progress = 0;
+          for (const button of buttons.children) button.setAttribute('aria-pressed',String(key === button));
+          el.querySelector('[role=status]').textContent = track.text;
+        };
+        buttons.append(key);
+      }
+      buttons.firstChild.click();
+      return () => { selected = null; };
+    },
+    update(t,dt,ex,{ player }) {
+      if (selected) progress += dt;
+      for (const track of tracks) {
+        const { bead, points, material } = track;
+        const active = !selected || track === selected;
+        material.emissiveIntensity = !selected ? .78 : active ? 1.7 : .06;
+        bead.visible = active;
+        // Pause briefly at the tip so the abandoned branch has a visible end.
+        const cursor = (selected ? progress : t) * 1.55;
+        const step = player.reduceMotion ? points.length-1 : Math.min(cursor % points.length, points.length-1);
+        const [x,y] = points[Math.floor(step)], [u,v] = points[Math.ceil(step)];
+        bead.position.set(x+(u-x)*(step%1), y+(v-y)*(step%1), 0);
+      }
+    },
+    id: 'commit-graph', object: o, pos: [0, -7.25], collide: [7.0, 0.7],
     placard: { x: 3.9, z: 0.55 },
     title: 'The Commit Graph', date: 'Sculpture after a repository history, c. 2016 CE',
     provenance: 'Rendered in steel and resin from a real (anonymised) project',
@@ -95,7 +149,8 @@ function mergeConflict(hall) {
     put(o, half, s ? 0.37 : -0.37, 0.35 + 0.5, 0, 0, s ? -0.05 : 0.05, s ? -0.04 : 0.04);
   }
   hall.add({
-    id: 'merge-conflict', object: o, pos: [-4.4, 0.3], rot: 0.35,
+    action: 'Resolve the conflict', widget: resolveConflict, merge: true,
+    id: 'merge-conflict', object: o, pos: [-4.92, 0.43], rot: 1.3,
     title: 'Merge Conflict', date: 'Inscribed tablet, c. 2012 CE',
     provenance: 'Split in transit. The curators decline to choose a side.',
     short: 'Two people changed the same line differently. The machine could not decide, so it carved both versions into the file and stopped.',
@@ -130,7 +185,7 @@ function finalFolder(hall) {
     }
   }
   hall.add({
-    id: 'final-folder', object: o, pos: [7.2, -5.2], rot: -Math.PI / 2,
+    id: 'final-folder', object: o, pos: [6.93, -6.17], rot: -1.06,
     title: 'report_FINAL_v2.doc', date: 'Manual version control, all eras',
     provenance: 'Office filing system, reconstructed',
     short: 'Before version control, and long after it among non-engineers, versions were tracked by renaming the file.',
@@ -159,7 +214,7 @@ function forcePush(hall) {
   const t = textTexture('git push --force', { w: 768, h: 96, size: 56, color: '#f2c230', font: FONT.mono, weight: '600', bg: '#151515' });
   put(o, plane(0.5, 0.0625, new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 })), 0, 0.82, 0.355);
   hall.add({
-    id: 'force-push', object: o, pos: [4.6, 0.6], rot: -0.35,
+    id: 'force-push', object: o, pos: [4.8, 0.55], rot: -1.3,
     title: 'git push --force', date: 'Command, 2005 – 2031 CE',
     provenance: 'Button installed by the museum. It is not connected. We checked twice.',
     short: 'The command that overwrote the shared history with your own. Used correctly, harmless. Used on Friday afternoon, legendary.',
@@ -214,7 +269,7 @@ function padlock(hall) {
   put(tag, cyl(0.0015, 0.0015, 0.08, M.paper, 4), 0, 0.02, 0);
   put(L, tag, 0.2, 0.05, 0.08, 0, -0.3, 0.1);
   hall.add({
-    id: 'lock', object: o, pos: [4.4, -2.1], rot: -0.5,
+    id: 'lock', object: o, pos: [4.6, -4.55], rot: -0.87,
     title: 'The Exclusive Lock', date: 'Pessimistic version control, 1972 – c. 2005 CE',
     provenance: 'Recovered still locked. The key was never found.',
     short: 'Older systems let only one person edit a file at a time. If they forgot to unlock it, everyone waited.',
@@ -250,7 +305,7 @@ function blame(hall) {
   const o = new THREE.Group();
   put(o, framedPanel(2.8, 1.12, tex, { frame: M.trim, emissive: true, intensity: 0.9 }), 0, 1.75, 0.03);
   hall.add({
-    id: 'blame', object: o, pos: [7.84, -1.2], rot: -Math.PI / 2, wall: true, collide: false,
+    id: 'blame', object: o, pos: [7.84, -2.1], rot: -Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: -1.85, y: 1.4, z: 0.03 },
     title: 'git blame', date: 'Line-by-line authorship, all eras',
     provenance: 'Output reproduced from a typical investigation',
@@ -290,7 +345,8 @@ function detachedHead(hall) {
   const plate = textTexture('HEAD → a3f9c1e', { w: 768, h: 128, size: 64, font: FONT.mono, weight: '500', color: '#2a2318', bg: '#b89452' });
   put(o, plane(0.34, 0.057, new THREE.MeshStandardMaterial({ map: plate, roughness: 0.35, metalness: 0.7 })), 0, 0.82, 0.3125);
   hall.add({
-    id: 'detached-head', object: o, pos: [-4.4, -2.1], rot: 0.5, merge: true, keep: [head],
+    id: 'detached-head', object: o, pos: [-4.85, -4.83], rot: 1.02, merge: true, keep: [head],
+    placard: { left: true },
     title: 'Detached HEAD', date: 'Marble, after a warning printed by git, 2005 – 2031 CE',
     provenance: 'Commissioned for this hall. The head has never been reattached.',
     short: '"You are in \'detached HEAD\' state." Engineers who saw this message were in no danger at all. Almost none of them believed that.',
@@ -347,7 +403,7 @@ function stash(hall) {
   }
   for (const [x, z, a] of [[-0.2, 0.06, 0.3], [0.12, -0.05, -0.5]]) put(o, box(0.13, 0.002, 0.076, M.paper), x, legH + H + 0.036, z, 0, a, 0);
   hall.add({
-    id: 'stash', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    id: 'stash', object: o, pos: [-6.4, -6.97], rot: 0.67,
     title: 'The Stash', date: 'Drawers of set-aside work, after git stash, 2007 – 2031 CE',
     provenance: 'Twenty-four drawers. Three were found open.',
     short: 'When interrupted, engineers swept their unfinished changes into a hidden drawer, to deal with later. Later rarely came.',

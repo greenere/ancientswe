@@ -1,3 +1,4 @@
+import { ringTour } from './activities.js';
 // THE RING: "The Long Handover", ten artifacts set along the inner glass.
 // Each stands on the facet opposite one hall's door and is dated to that hall's era,
 // tracing how the work passed, one task at a time, from engineers to machines.
@@ -36,7 +37,7 @@ let seq = 0;
 function place(hall, k, def, along = 0) {
   seq++;
   return hall.add({
-    pos: spot(k, along), rot: phi(k), accent: GOLD, field: false, series: 'The Long Handover',
+    pos: spot(k, along), rot: phi(k), accent: GOLD, field: false, series: 'The Long Handover', collide: { radius: 0.53 },
     cat: `MASE R.${String(seq).padStart(2, '0')}`, ...def,
   });
 }
@@ -76,10 +77,10 @@ function intro(hall) {
     g.letterSpacing = '0px';
     g.font = `500 34px ${FONT.display}`; g.fillStyle = GOLD;
     g.fillText('Ten artifacts · 1952 – c. 2031 CE', 70, 256);
-    g.font = `31px ${FONT.sans}`; g.fillStyle = 'rgba(236,230,218,0.92)';
+    g.font = `31px ${FONT.display}`; g.fillStyle = 'rgba(236,230,218,0.92)';
     let y = 330;
     y = drawWrapped(g, 'While the engineers in these halls worked, their tools were slowly learning to do the work. Opposite each hall stands one artifact from the same years, showing how the craft passed from people to machines.', 70, y, 820, 44) + 26;
-    drawWrapped(g, 'Walk clockwise. The last artifact waits at the bridge to the Core.', 70, y, 820, 44);
+    drawWrapped(g, 'Walk clockwise. After Hall X, cross the bridge facing the Atrium.', 70, y, 820, 44);
     // the ring in miniature: eleven facets, ten gold marks
     const cx = 1130, cy = 470, R = 190;
     g.strokeStyle = 'rgba(127,227,255,0.55)'; g.lineWidth = 3;
@@ -111,7 +112,8 @@ function intro(hall) {
   o.add(face);
   seq = 0;
   hall.add({
-    id: 'handover', object: o, pos: spot(0, 1.9), rot: phi(0), accent: GOLD, field: false, placard: 'none',
+    action: 'Explore the ring', widget: ringTour, merge: true,
+    id: 'handover', object: o, pos: spot(0, 4.02), rot: phi(0), accent: GOLD, field: false, placard: 'none',
     cat: 'MASE R.00',
     title: 'The Long Handover', date: 'Ten artifacts along the inner ring, 1952 – c. 2031 CE',
     provenance: 'Curatorial introduction',
@@ -119,7 +121,7 @@ function intro(hall) {
     long: [
       'Each hall on this ring shows how people made software by hand. Along the inner glass, opposite each hall, stands an artifact from the parallel story: how the work passed to the machines, one task at a time.',
       'It did not happen all at once. The first compiler ran in 1952, and the last line written by hand, c. 2031, lies in the Core. Between those dates, each generation of engineers built tools to save themselves some drudgery. Each tool took over a little more of the job.',
-      'Walk clockwise. The artifacts are in date order, and each is placed opposite the hall from its own era. The last one stands beside the bridge to the Core.',
+      'Walk clockwise. The artifacts are in date order, and each is placed opposite the hall from its own era. After Hall X, take the bridge opposite the Atrium to the Core.',
     ],
   });
 }
@@ -586,7 +588,7 @@ function intent(hall) {
     short: 'One page saying what a program must do, and for whom, without a line of code. In the end this was the part of the work that people kept.',
     long: [
       'Toward the end of the period engineers wrote less code and more pages like this one: plain statements of what a program must do, who it is for, and what must never happen. The machines did the rest, and the engineers checked the result against the page.',
-      'Through the bridge beside you is the Core, which holds the last line of code a person wrote by hand. This page stands next to it on purpose. Writing code was handed over. Deciding what was worth building stayed with people.',
+      'Follow the Ring back to the Atrium, then cross the Glass Bridge to the Core. There you will find the last line of code a person wrote by hand. Writing code was handed over. Deciding what was worth building stayed with people.',
       'In 2847 this is the only kind of program anyone writes. We call them intents, and we teach children to write them clearly, because the machines will do exactly what they say.',
     ],
     update(time) { page.position.y = 0.3 + Math.sin(time * 0.9) * 0.008; },

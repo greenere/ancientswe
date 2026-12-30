@@ -198,6 +198,16 @@ export function createMusic(ctx, out) {
       },
     },
 
+    // Hall XI. A short figure repeats with a different final note on each pass.
+    ai: {
+      level: .29, bpm: 64, div: 2, delay: { beats: .75, fb: .22, mix: .28 },
+      step(c) {
+        const root = [45, 41, 48, 43][(c.bar >> 1) % 4];
+        if (c.s === 0 && !(c.bar % 2)) V.pad(c.out, c.t, [root, root + 7, root + 14, root + 19], .14, { len: c.barDur * 2, att: 2, rel: 4, cutoff: 920 });
+        if ([0, 3, 5].includes(c.s)) V.bell(c.fx, c.t, c.s === 0 ? 76 : c.s === 3 ? 71 : [72, 79, 83, 74][c.bar % 4], .033, { decay: 2.5, pan: spread(.55) });
+      },
+    },
+
     // The Ring: the quiet between halls. Chords that barely move; glass struck somewhere far off.
     corridor: {
       level: 0.26, bpm: 50, div: 1,
@@ -398,7 +408,7 @@ export function createMusic(ctx, out) {
       },
     },
 
-    // Hall IX, the machine halls at night: a hum under everything, a pulsing bass like a status
+    // Hall IX, On Call: a hum under everything, a pulsing bass like a status
     // light, LEDs blinking in the dark.
     machines: {
       level: 0.54, bpm: 100, div: 4, delay: { beats: 0.75, fb: 0.32, mix: 0.4 },

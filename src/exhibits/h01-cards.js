@@ -1,3 +1,4 @@
+import { coreMemory as coreMemoryActivity } from './activities.js';
 // HALL I: The Age of Cards & Iron (1890-1975)
 import * as THREE from 'three';
 import { M } from '../world/materials.js';
@@ -55,7 +56,8 @@ function mainframe(hall) {
   put(o, plane(0.72, 0.06, new THREE.MeshBasicMaterial({ map: tag, transparent: true })), 0, 1.6, 0.152);
   let acc = 0;
   hall.add({
-    id: 'mainframe', object: o, merge: true, pos: [0, -3.6],
+    id: 'mainframe', object: o, merge: true, pos: [0, -3.12],
+    placard: { x: 1.65, z: .85 },
     title: 'The Mainframe', date: 'Processor cabinets and operator console, c. 1965 CE',
     provenance: 'Insurance company basement, sealed c. 1979',
     short: 'A whole organisation\'s computing, in one air-conditioned room. Its lamps showed the bits as they changed.',
@@ -90,19 +92,17 @@ function giantCard(hall) {
       'Before screens, programs were written on stiff paper cards, one line per card, each character encoded as a pattern of rectangular holes in one of 80 columns. The format was standardised by IBM in 1928 and outlived almost everything around it: many later text terminals were 80 characters wide because the cards had been.',
       'This card holds a single FORTRAN statement: <code>DO 10 I = 1, 100</code>, the start of a loop. FORTRAN reserved columns 1 to 5 for a label, column 6 to mark a continuation, 7 to 72 for the statement, and 73 to 80 for a sequence number, so that a dropped deck could be put back in order.',
       'An engineer would punch the deck, hand it to an operator, and come back hours later, sometimes the next morning, for a printout. A single misplaced comma meant doing it all again. The phrase "Do not fold, spindle or mutilate", printed on cards mailed to the public, became one of the first catchphrases of the computer age.',
-      'NOTE: Use the keypunch below to encode your own card in authentic IBM 029 code.',
     ],
-    widget: punchWidget,
+    action: 'Punch a card', widget: punchWidget,
   });
 }
 
 function punchWidget(el, ctx) {
-  el.innerHTML = '<h3>Keypunch your own card</h3><input id="pc-in" maxlength="80" spellcheck="false" value="HELLO, WORLD" /><canvas id="pc-cv" width="1400" height="616"></canvas><p class="small">Letters, digits and most punctuation encode exactly as on an IBM 029. Lowercase did not exist.</p>';
+  el.innerHTML = '<h3>Keypunch your own card</h3><input id="pc-in" aria-label="Card text" maxlength="80" spellcheck="false" value="HELLO, WORLD" /><canvas id="pc-cv" width="1400" height="616"></canvas><p class="small">Letters, digits and most punctuation encode exactly as on an IBM 029. Lowercase did not exist.</p>';
   const inp = el.querySelector('#pc-in'), cv = el.querySelector('#pc-cv');
   const draw = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); drawPunchCard(g, cv.width, cv.height, inp.value, { holeColor: '#121316' }); };
   inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase(); draw(); ctx.audio.play('click'); });
   draw();
-  setTimeout(() => inp.focus(), 50);
 }
 
 // ---- A program in a box ---------------------------------------------------------
@@ -135,7 +135,8 @@ function cardDeck(hall) {
   put(top, tray, -0.12, 0, 0, 0, 0.25, 0);
   put(top, loose, 0.22, 0, 0.1, 0, -0.4, 0);
   hall.add({
-    id: 'card-deck', object: group, pos: [-4.6, -4.6], rot: 0.3,
+    id: 'card-deck', object: group, pos: [-4.65, -5.05], rot: 1.04,
+    placard: { left: true },
     title: 'A Program, in a Box', date: 'Card deck and tray, c. 1965 CE',
     provenance: 'University computing centre, sub-basement deposit',
     short: 'About 2,000 lines of code. Note the felt-pen stripe drawn diagonally across the top edge.',
@@ -168,7 +169,7 @@ function hamiltonStack(hall) {
   const tag = textTexture('1.65 m', { w: 256, h: 96, size: 52, color: '#e3c07a', font: FONT.serif });
   put(o, plane(0.22, 0.08, new THREE.MeshBasicMaterial({ map: tag, transparent: true })), 0.42, 1.74, 0.0);
   hall.add({
-    id: 'hamilton-stack', object: o, pos: [6.2, -7.2], rot: -0.95,
+    id: 'hamilton-stack', object: o, pos: [6.08, -6.8], rot: -0.74,
     title: 'The Stack of Hamilton', date: 'Apollo guidance software listings, 1969 CE (reconstruction)',
     provenance: 'Reconstructed from a widely reproduced photograph',
     short: 'Printed source code for the Apollo guidance computer, stacked as tall as the engineer who led its writing.',
@@ -214,7 +215,8 @@ function coreMemory(hall) {
   put(top, box(0.04, 0.28, 0.04, M.darkMetal), 0, 0.14, -0.08, -0.25);
   put(top, frame, 0, 0.24, 0.0, -0.25);
   hall.add({
-    id: 'core-memory', object: group, pos: [-4.4, 0.4], rot: 0.3,
+    action: 'Write a byte', widget: coreMemoryActivity, merge: true,
+    id: 'core-memory', object: group, pos: [-4.9, 0.43], rot: 1.3,
     title: 'Magnetic Core Memory', date: 'Woven plane, c. 1960 – 1975 CE',
     provenance: 'Mainframe salvage, Midwestern strata',
     short: 'Each tiny ring holds one bit. Every one was threaded onto its wires by hand.',
@@ -280,7 +282,8 @@ function flowchartTemplate(hall) {
   put(pencil, cyl(0.0005, 0.004, 0.02, M.wood, 6), 0.095, 0, 0, 0, 0, Math.PI / 2);
   put(top, pencil, 0.1, 0.008, -0.17, 0, 0.5, 0);
   hall.add({
-    id: 'flowchart', object: group, pos: [4.4, 0.4], rot: -0.3,
+    id: 'flowchart', object: group, pos: [4.75, 0.43], rot: -1.28,
+    placard: { left: true },
     title: 'Flowcharting Template', date: 'Green acrylic stencil, 1960s – 1980s CE',
     provenance: 'Found in a desk drawer with three pencils and a slide rule',
     short: 'Programs were designed on paper first, as boxes and diamonds, before a single card was punched.',
@@ -433,7 +436,8 @@ function keypunch(hall) {
   put(stool, cyl(0.22, 0.24, 0.03, M.darkMetal, 20), 0, 0.015, 0);
   put(o, stool, -0.05, 0, 0.75);
   hall.add({
-    id: 'keypunch', object: o, pos: [6.0, 2.6], rot: -2.35,
+    seating: { object: stool, width: .49, depth: .46, pitch: -.36, title: 'Sit at the keypunch' },
+    id: 'keypunch', object: o, pos: [6.52, 2.42], rot: -2.58,
     title: 'The Keypunch', date: 'Card punch station, after the IBM 029, 1964 CE',
     provenance: 'Reconstruction; keyboard layout as attested',
     short: 'The first "editor". Each keystroke punched a column of holes, permanently. There was no backspace.',
@@ -518,7 +522,7 @@ function tabulator(hall) {
     } else block(o, 0.07, 0.01, 0.116, M.darkWood, x, 0.92, z);
   }
   hall.add({
-    id: 'tabulator', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    id: 'tabulator', object: o, pos: [-6.15, -7.02], rot: 0.53,
     title: 'The Tabulator', date: 'Hollerith electric tabulating machine, 1890 CE (reconstruction)',
     provenance: 'Reconstruction after the machines of the U.S. Census Office',
     short: 'The first punched-card machine counted a nation. Every card was a person; every dial, a running total.',

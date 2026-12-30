@@ -1,3 +1,4 @@
+import { centerDiv } from './activities.js';
 // HALL VIII: The Oracles (books, manuals, Q&A sites, the search)
 import * as THREE from 'three';
 import { M, screenMat, glow } from '../world/materials.js';
@@ -141,11 +142,12 @@ function oracle(hall) {
       y += 170;
     }
   });
-  const scr = lcd({ tex, w: 1.0, h: 0.714, intensity: 1.05 });
+  const scr = lcd({ tex, w: 1.0, h: 0.714, intensity: .75 });
   put(o, scr, 0, 1.05, 0.0);
   put(o, keyboard({ w: 0.45, d: 0.15, caseMat: M.blackPlastic, keyMat: M.greyPlastic, tilt: 0.03 }), 0, 1.05, 0.2);
-  put(o, lightBeam(0.3, 1.2, 4.6, 0xb8d4ff, 0.05), 0, 3.6, 0);
+  put(hall.group, lightBeam(0.3, 1.2, 4.6, 0xb8d4ff, 0.04), 0, 3.6, -2.4);
   hall.add({
+    action: 'Center a div', widget: centerDiv, merge: true,
     id: 'oracle', object: o, pos: [0, -2.4], beam: false,
     placard: { x: 1.55, z: 0.9 },
     title: 'The Oracle', date: 'Question-and-answer site, 2008 – c. 2025 CE',
@@ -188,7 +190,7 @@ function twinKeys(hall) {
     put(o, k, x, 1.18, 0.03, 0.3, 0, 0);
   }
   hall.add({
-    id: 'twin-keys', object: o, pos: [-5.0, -4.8], rot: 0.35,
+    id: 'twin-keys', object: o, pos: [-5.25, -5.77], rot: 0.83,
     title: 'The Twin Keys', date: 'Copy and paste, 1973 CE onward',
     provenance: 'Keycaps enlarged; originals worn smooth',
     short: 'Copy, then paste. Two keystrokes that built a remarkable share of the world\'s software.',
@@ -219,7 +221,7 @@ function manual(hall) {
   // shrink-wrap sheen
   put(top, box(0.31, 0.095, 0.4, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.05 })), 0, 0.045, 0, 0, 0.2, 0);
   hall.add({
-    id: 'manual', object: group, pos: [5.0, -4.8], rot: -0.35,
+    id: 'manual', object: group, pos: [4.76, -5.1], rot: -1.02,
     title: 'The Manual', date: 'Volume 3 of 7, c. 1991 CE',
     provenance: 'Found in its original shrink-wrap',
     short: 'Remarkably well preserved. Analysis of the spine suggests it was never opened.',
@@ -248,7 +250,7 @@ function modem(hall) {
   put(top, cyl(0.004, 0.004, 0.22, M.greyPlastic, 6), 0.2, 0.01, 0.0, 0, 0, Math.PI / 2);
   const on = new THREE.Color(0xff4030), off = new THREE.Color(0x331010);
   hall.add({
-    id: 'modem', object: group, pos: [-4.4, 0.3], rot: 0.35,
+    id: 'modem', object: group, pos: [-4.88, 0.4], rot: 1.32,
     title: 'The Modem', date: 'Dial-up modem, 56 kbit/s, c. 1998 CE',
     provenance: 'Recovered with a CD offering "500 free hours"',
     short: 'It connected a computer to the network through a telephone line, by singing to it. Examine it to hear the song.',
@@ -276,7 +278,7 @@ function searchBar(hall) {
   put(o, plane(6.0, 0.65, new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 })), 0, 2.6, 0.02);
   const cur = put(o, plane(0.02, 0.32, new THREE.MeshBasicMaterial({ color: 0x202124 })), 2.62, 2.6, 0.025);
   hall.add({
-    id: 'search', object: o, pos: [-7.84, -1.6], rot: Math.PI / 2, wall: true, collide: false,
+    id: 'search', object: o, pos: [-7.84, -2.18], rot: Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: 3.4, y: 1.45, z: 0.03 },
     title: 'The Search', date: 'Error message pasted into a search engine, c. 2020 CE',
     provenance: 'Enlarged; the original query was typed at 01:12',
@@ -358,7 +360,7 @@ function busFactor(hall) {
   top.add(who);
   put(top, box(0.016, 0.022, 0.004, M.red), 0.3 + 0.012, 0.075, -0.06, 0, -1.2, 0);
   hall.add({
-    id: 'bus-factor', object: group, pos: [6.2, -7.2], rot: -0.95,
+    id: 'bus-factor', object: group, pos: [6.34, -6.93], rot: -0.65,
     title: 'The Bus Factor', date: 'Scale model, after a measure of risk, c. 1998 – 2031 CE',
     provenance: 'Bus at 1:24. The figure is not to scale; she was, by every account, larger than life.',
     short: 'How many people could be hit by a bus before a project stalled, because nobody left understood it? For a startling number of systems, the answer was one.',
@@ -421,7 +423,7 @@ function lanyards(hall) {
     put(b, box(0.1, 0.136, 0.006, sleeve), 0, 0, 0);
   });
   hall.add({
-    id: 'lanyards', object: o, pos: [4.4, 0.3], rot: -0.35,
+    id: 'lanyards', object: o, pos: [4.9, 0.45], rot: -1.31,
     title: 'Lanyards of the Pilgrimage', date: 'Conference badges, c. 2011 – 2019 CE',
     provenance: 'One engineer\'s collection, found on a hook behind a door',
     short: 'Engineers travelled to conferences to hear talks, trade knowledge and collect free T-shirts. The badges were kept long after the talks were forgotten.',

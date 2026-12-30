@@ -19,7 +19,7 @@ function materialKey(m) {
     const u = (t) => (t ? t.uuid : '-');
     s = [
       m.type, u(m.map), u(m.emissiveMap), u(m.normalMap), u(m.roughnessMap), u(m.metalnessMap), u(m.alphaMap), u(m.aoMap), u(m.envMap),
-      m.color.getHexString(), m.emissive ? m.emissive.getHexString() : '', m.emissiveIntensity ?? '', m.roughness ?? '', m.metalness ?? '',
+      m.color.toArray().join(), m.emissive ? m.emissive.toArray().join() : '', m.emissiveIntensity ?? '', m.roughness ?? '', m.metalness ?? '',
       m.envMapIntensity ?? '', m.flatShading ?? '', m.opacity, m.transparent, m.blending, m.depthWrite, m.depthTest, m.side,
       m.toneMapped, m.vertexColors, m.alphaTest, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.wireframe, m.fog,
     ].join('|');

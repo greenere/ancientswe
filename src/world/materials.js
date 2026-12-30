@@ -91,6 +91,11 @@ export function buildMaterials() {
   // ceilings take the light of the cove strips from the station bake (bake.js)
   M.ceilingLit = M.hullCeiling.clone();
   M.ceilingDarkLit = M.hullDark.clone();
+  M.ceilingLit.color.set(0xb6c2cf);
+  M.ceilingDarkLit.color.set(0x96a2af);
+  M.roof = M.hull.clone();
+  M.roof.color.set(0x566579);
+  M.roof.roughness = .68;
   M.tiled = tiled;
   return M;
 }

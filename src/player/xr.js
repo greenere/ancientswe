@@ -33,11 +33,13 @@ export class XRRig {
     }
 
     renderer.xr.addEventListener('sessionstart', () => {
+      player.stand();
       player.xr = true;
       player.camera.position.set(0, 0, 0);
       player.camera.rotation.set(0, 0, 0);
     });
     renderer.xr.addEventListener('sessionend', () => {
+      player.stand();
       player.xr = false;
       player.camera.position.set(0, 1.65, 0);
       player.applyLook();
@@ -53,9 +55,12 @@ export class XRRig {
   }
 
   select(c) {
+    if (this.player.seated) return this.player.stand();
     const { o, d } = this.rayFrom(c);
     const ex = this.findTarget(o, d, 6);
     if (!ex || ex === this.panelFor) { this.hidePanel(); return; }
+    if (ex.seat) { this.hidePanel(); this.player.sit(ex); return; }
+    if (ex.lift) { this.hidePanel(); this.onLift(ex); return; }
     this.showPanel(ex);
     this.onSelectExhibit?.(ex);
   }
@@ -105,39 +110,48 @@ export class XRRig {
       g.fillStyle = 'rgba(16,18,22,0.96)'; g.fillRect(0, 0, w, h);
       g.fillStyle = ex.hall.accent || '#c9a227'; g.fillRect(0, 0, w, 10);
       g.fillStyle = ex.hall.accent || '#c9a227';
-      g.font = `500 28px ${FONT.sans}`;
+      g.font = `500 28px ${FONT.display}`;
       g.fillText(`${ex.hall.num ? 'HALL ' + ex.hall.roman + ' · ' : ''}${ex.hall.title.toUpperCase()}`, 56, 70);
       g.fillStyle = '#f4efe6';
-      g.font = `600 60px ${FONT.serif}`;
+      g.font = `500 56px ${FONT.display}`;
       let y = drawWrapped(g, ex.title, 56, 150, w - 112, 66);
       g.fillStyle = '#e3b27a';
-      g.font = `italic 34px ${FONT.serif}`;
-      g.fillText(ex.date, 56, y + 6);
+      g.font = `500 34px ${FONT.display}`;
+      g.fillText(ex.date, 56, y + 6, w - 112);
       y += 60;
       g.fillStyle = '#ddd6ca';
-      g.font = `29px ${FONT.sans}`;
+      g.font = `29px ${FONT.display}`;
       for (const p of ex.long || [ex.short]) {
         y = drawWrapped(g, p.replace(/<[^>]+>/g, ''), 56, y, w - 112, 40) + 18;
         if (y > h - 80) break;
       }
       g.fillStyle = '#7d776d';
-      g.font = `22px ${FONT.mono}`;
+      g.font = `22px ${FONT.display}`;
       g.fillText(`${ex.cat} · pull trigger to close`, 56, h - 36);
     });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, toneMapped: false, depthTest: false, depthWrite: false,
+    }));
+    m.renderOrder = 100;
     const eye = this.player.eye();
     const fwd = this.player.dir();
     fwd.y = 0; fwd.normalize();
-    m.position.copy(eye).addScaledVector(fwd, 0.9);
+    // Keep the headset pose under the visitor's control and place the text
+    // beside the selected piece, on the opposite side of the gaze line.
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const side = right.dot(ex.center.clone().sub(eye)) > 0 ? -1 : 1;
+    m.position.copy(eye).addScaledVector(fwd, .85).addScaledVector(right, side * .82);
     m.position.y = eye.y - 0.1;
     m.lookAt(eye.x, m.position.y, eye.z);
     this.scene.add(m);
+    ex.hall.labels.visible = false;
     this.panel = m;
     this.panelFor = ex;
   }
 
   hidePanel() {
     if (!this.panel) return;
+    this.panelFor.hall.labels.visible = true;
     this.scene.remove(this.panel);
     this.panel.material.map.dispose();
     this.panel.material.dispose();

@@ -1,3 +1,4 @@
+import { pipeline as pipelineActivity } from './activities.js';
 // HALL II: The Glowing Glass (terminals, editors, the command line)
 import * as THREE from 'three';
 import { M, screenMat } from '../world/materials.js';
@@ -48,7 +49,7 @@ function teletype(hall) {
   const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.025, 0.5), new THREE.MeshStandardMaterial({ color: 0xe9d9a0, side: THREE.DoubleSide }));
   put(o, tape, -0.37, 0.98, 0.3, -1.2, 0, 0);
   hall.add({
-    id: 'teletype', object: o, pos: [-5.5, -4.6], rot: 0.35,
+    id: 'teletype', object: o, pos: [-5.6, -5.35], rot: 0.84,
     title: 'Teletype', date: 'Teleprinter terminal, after the ASR-33, 1963 CE',
     provenance: 'Recovered with 40 metres of unread paper tape',
     short: 'A typewriter wired to a computer. Its abbreviation, TTY, outlived it by seventy years.',
@@ -83,16 +84,16 @@ function vtTerminal(hall) {
   put(o, keyboard({ w: 0.46, d: 0.17, caseMat: new THREE.MeshStandardMaterial({ color: 0xd8d2bf }), keyMat: M.putty }), 0, 0.74, 0.2);
   put(o, mug(M.whitePlastic, 'UNIX'), 0.48, 0.74, 0.1);
   hall.add({
-    id: 'terminal', object: o, pos: [0, -4.6],
+    id: 'terminal', object: o, pos: [0, -2.95],
     title: 'The Video Terminal', date: 'Green-phosphor display terminal, c. 1978 CE',
     provenance: 'Telephone company research lab, upper strata',
     short: 'A screen and a keyboard, and nothing else. The real computer was elsewhere, down a wire.',
     long: [
       'The video terminal replaced paper with a glowing screen of 80 columns by 24 rows. It was not itself a computer: every keystroke travelled down a cable to a shared machine in another room, which sent characters back to be drawn in green or amber phosphor.',
       'The interface that grew up on these screens, the <em>command line</em>, proved astonishingly durable. A visitor from 1978 would have recognised the terminal windows open on almost every engineer\'s screen in 2030: a prompt, a blinking cursor, terse commands, terse replies.',
-      'The screen shows the oldest ritual of the craft: write a file, compile it, run it, and see <code>hello, world</code>. You may use the terminal below. It is, after eight centuries, still connected to something.',
+      'The screen shows the oldest ritual of the craft: write a file, compile it, run it, and see <code>hello, world</code>. It is, after eight centuries, still connected to something.',
     ],
-    widget: shellWidget,
+    action: 'Use the terminal', widget: shellWidget,
     update(t) { cursor.visible = (t % 1.06) < 0.53; },
   });
 }
@@ -108,8 +109,38 @@ const FORTUNES = [
   'Weeks of coding can save you hours of planning. (anonymous)',
 ];
 
+// Mobile keyboards send text through input events and usually lack Escape.
+// Pass the entered sequence through the same editor as the desktop keyboard.
+function touchCommands(term, vim = false) {
+  if (!document.body.classList.contains('touch')) return;
+  const form = document.createElement('form');
+  form.innerHTML = '<input aria-label="Command" placeholder="Type a command" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Enter</button>';
+  const field = form.querySelector('input');
+  const key = key => term.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  const send = () => {
+    for (const char of field.value) key(char);
+    field.value = '';
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    send();
+    key('Enter');
+    field.focus();
+  };
+  if (vim) {
+    const escape = document.createElement('button');
+    escape.type = 'button';
+    escape.textContent = 'Esc';
+    escape.onclick = () => { send(); key('Escape'); field.focus(); };
+    form.append(escape);
+  }
+  term.after(form);
+  term.onclick = () => field.focus();
+  term.tabIndex = -1;
+}
+
 function shellWidget(el, ctx) {
-  el.innerHTML = '<h3>Terminal session · tty02</h3><div class="term" tabindex="0"></div><p class="small">Click the screen and type. Try <code>help</code>, <code>ls</code>, <code>fortune</code> or <code>sudo</code>.</p>';
+  el.innerHTML = '<h3>Terminal session · tty02</h3><div class="term" tabindex="0"></div><p class="small"><span class="desktop-hint">Click the screen and type. </span>Try <code>help</code>, <code>ls</code>, <code>fortune</code> or <code>sudo</code>.</p>';
   const term = el.querySelector('.term');
   const files = {
     'hello.c': '#include <stdio.h>\n\nmain()\n{\n    printf("hello, world\\n");\n}',
@@ -119,7 +150,7 @@ function shellWidget(el, ctx) {
   const hist = [];
   let lines = ['tty02 · Museum of Ancient Software Engineering', 'Type `help` for a list of commands.', ''];
   let cur = '';
-  const render = () => { term.textContent = lines.slice(-14).join('\n') + '\n$ ' + cur + '█'; };
+  const render = () => { term.textContent = lines.slice(-14).join('\n') + '\n$ ' + cur + '█'; term.scrollTop = term.scrollHeight; };
   const run = (cmd) => {
     const [c, ...args] = cmd.trim().split(/\s+/);
     const a = args.join(' ');
@@ -166,8 +197,8 @@ function shellWidget(el, ctx) {
     render();
   };
   term.addEventListener('keydown', onKey);
+  touchCommands(term);
   render();
-  setTimeout(() => term.focus(), 50);
 }
 
 // ---- IDE ---------------------------------------------------------------------------
@@ -236,7 +267,7 @@ function ide(hall) {
   put(o, mouse(M.blackPlastic), 0.25, 0.74, 0.22);
   put(o, mug(M.blue), 0.6, 0.74, 0.22);
   hall.add({
-    id: 'ide', object: o, pos: [5.6, -4.6], rot: -0.35,
+    id: 'ide', object: o, pos: [5.5, -5.56], rot: -0.75,
     title: 'The Integrated Development Environment', date: 'Workstation, c. 2015 CE',
     provenance: 'Recovered from an office tower, 31st floor',
     short: 'Editor, compiler, debugger and file browser in one window. It underlined your mistakes in red and guessed the rest of your words.',
@@ -278,19 +309,20 @@ function editorWars(hall) {
     'File Edit Options Buffers Tools Help', ';; This buffer is for text that is', ';; not saved, and for Lisp evaluation.', '', '(defun hello ()', '  (message "Hello, World"))', '', '', '-UU-:----F1  *scratch*  All L7', 'C-x C-c to quit',
   ]);
   hall.add({
-    id: 'vi', object: vi.o, pos: [-3.3, -0.2], rot: Math.PI / 2 - 0.25,
+    id: 'vi', object: vi.o, pos: [-4.8, 0.42], rot: 1.32,
     title: 'vi', date: 'Modal text editor, 1976 CE · descendants to 2031',
     provenance: 'Faction relic; one of a pair',
     short: 'You could not type in it until you pressed "i". Many entered. Not all left.',
     long: [
       'Choosing a text editor was, for many ancient engineers, closer to a religious affiliation than a tool preference. The two great faiths were <em>vi</em> and <em>Emacs</em>, both born in 1976, and the <em>Editor Wars</em> between their followers ran, mostly good-naturedly, for fifty years.',
       'vi, written by Bill Joy, was <em>modal</em>: keys issued commands by default, and you pressed <code>i</code> to insert text and <code>Esc</code> to stop. Its improved successor Vim could be found on almost every server on Earth. Its devotees edited text at bewildering speed without touching a mouse.',
-      'Newcomers were famous for being unable to leave it. A single question on a popular programming site, asking how to exit the Vim editor, was viewed more than a million times. The answer is <code>:q</code>. Below, you may test yourself.',
+      'Newcomers were famous for being unable to leave it. A single question on a popular programming site, asking how to exit the Vim editor, was viewed more than a million times. The answer is <code>:q</code>.',
     ],
-    widget: vimWidget,
+    action: 'Try vi', widget: vimWidget,
   });
   hall.add({
-    id: 'emacs', object: em.o, pos: [3.3, -0.2], rot: -Math.PI / 2 + 0.25,
+    id: 'emacs', object: em.o, pos: [4.8, 0.42], rot: -1.32,
+    placard: { left: true },
     title: 'Emacs', date: 'Extensible text editor, 1976 CE · GNU Emacs from 1984',
     provenance: 'Faction relic; one of a pair',
     short: 'An editor you could reprogram from inside itself. Its users read mail, played games and managed their lives within it.',
@@ -303,7 +335,7 @@ function editorWars(hall) {
 }
 
 function vimWidget(el, ctx) {
-  el.innerHTML = '<h3>Can you exit vim?</h3><div class="term" tabindex="0"></div><p class="small">Click the screen and use the keyboard. There is a way out.</p>';
+  el.innerHTML = '<h3>Can you exit vim?</h3><div class="term" tabindex="0"></div><p class="small"><span class="desktop-hint">Click the screen and use the keyboard. </span>There is a way out.</p>';
   const term = el.querySelector('.term');
   let mode = 'normal', cmd = '', text = [''], msg = '', keys = 0, done = false;
   const t0 = performance.now();
@@ -312,6 +344,7 @@ function vimWidget(el, ctx) {
     let status = mode === 'insert' ? '-- INSERT --' : mode === 'cmd' ? ':' + cmd : msg;
     if (!done && keys > 14 && mode !== 'cmd' && !msg) status = '(hint: press Esc, then type :q and Enter)';
     term.textContent = body.join('\n') + '\n' + status;
+    term.scrollTop = term.scrollHeight;
   };
   const finish = () => {
     done = true;
@@ -321,7 +354,7 @@ function vimWidget(el, ctx) {
   };
   term.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    if (done) return;
+    if (done || e.key === 'Tab') return;
     keys++;
     if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) { msg = 'Type  :qa!  and press <Enter> to abandon all changes and exit Vim'; render(); e.preventDefault(); return; }
     if (mode === 'insert') {
@@ -352,8 +385,8 @@ function vimWidget(el, ctx) {
     e.preventDefault();
     render();
   });
+  touchCommands(term, true);
   render();
-  setTimeout(() => term.focus(), 50);
 }
 
 // ---- The keyboard ------------------------------------------------------------------
@@ -366,7 +399,7 @@ function modelM(hall) {
   for (let i = 0; i < 80; i++) { const a = i * 0.5; pts.push([0.26 + i * 0.002, 0.03 + Math.sin(a) * 0.01, -0.1 + Math.cos(a) * 0.01]); }
   tube(top, pts, 0.0025, M.blackPlastic, 160);
   hall.add({
-    id: 'keyboard', object: group, pos: [5.4, 1.9], rot: -0.8,
+    id: 'keyboard', object: group, pos: [6.38, 2.45], rot: -2.53,
     title: 'The Clicking Slab', date: 'Buckling-spring keyboard, after the IBM Model M, 1985 CE',
     provenance: 'Still functional. It will outlive the museum.',
     short: 'The engineer\'s only instrument. Each key had a spring that buckled with a loud, satisfying click.',
@@ -403,10 +436,14 @@ function pipeline(hall) {
   // data flowing through the pipe
   const n = 40;
   const bits = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false }), n);
+  // Initialise before measuring the piece so the default instance matrices
+  // at deck level don't extend its inspection target down to the floor.
+  for (let i = 0; i < n; i++) bits.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-4.45 + i*8.9/n, y, .28));
   o.add(bits);
   const m4 = new THREE.Matrix4();
   hall.add({
-    id: 'pipeline', object: o, merge: true, pos: [-0.6, -8.84], wall: true, collide: false,
+    action: 'Trace the pipeline', widget: el => pipelineActivity(el, stages),
+    id: 'pipeline', object: o, merge: true, pos: [-0.6, -8.21], wall: true, collide: false,
     placard: { wall: true, x: 5.4, y: 1.05, z: 0.03 },
     title: 'The Pipeline', date: 'Unix pipes, 1973 CE',
     provenance: 'Sculpture after a command typed in an estimated billion variations',
@@ -460,7 +497,7 @@ function floppies(hall) {
     put(o, plane(0.4, 0.05, new THREE.MeshBasicMaterial({ map: tt, transparent: true })), x, 1.38, 0.152);
   }
   hall.add({
-    id: 'floppies', object: o, pos: [7.84, -3.2], rot: -Math.PI / 2, wall: true, collide: false,
+    id: 'floppies', object: o, pos: [7.84, -2.45], rot: -Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: -1.35, y: 1.45, z: 0.03 },
     title: 'The Save Icon\'s Ancestors', date: 'Floppy disks, 1971 – c. 2010 CE',
     provenance: 'Shoebox deposit, suburban attic',
@@ -516,7 +553,7 @@ function manScroll(hall) {
   put(o, cyl(0.05, 0.05, 1.0, M.paper, 16), 0, 0.68, 0.17, 0, 0, Math.PI / 2);
   for (const x of [-0.45, 0.45]) put(o, cyl(0.006, 0.006, 1.6, M.darkMetal, 6), x, 5.15, 0.15);
   hall.add({
-    id: 'man-page', object: o, pos: [-7.84, -1.2], rot: Math.PI / 2, wall: true, collide: false,
+    id: 'man-page', object: o, pos: [-7.84, -2.42], rot: Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: 0.85, y: 1.45, z: 0.03 },
     title: 'The Manual Page', date: 'man ls, first edition 1971 CE; this text c. 2020',
     provenance: 'Printed in full; abridged by the curators at option 58',

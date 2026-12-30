@@ -1,0 +1,149 @@
+# Publishing the museum
+
+The public museum lives at [greenere.github.io/mase/](https://greenere.github.io/mase/).
+The default release is static. It sends no guestbook requests. Photographs and tickets
+are downloaded locally. The Core and night shift keep their progress in browser
+storage on the current origin. Changing host or port starts a separate visit.
+
+## Local development
+
+Run `npm run dev` from the root and open the printed URL. This works without a
+database or an install. For tests and the optional PostgreSQL driver, run
+`npm ci` followed by `npm test`. The database test needs a disposable database
+in `MASE_TEST_DATABASE_URL`. To preview the exact public files offline, run
+`npm run build` and `python3 -m http.server 8080 --bind localhost --directory dist`.
+Each build regenerates `dist/`.
+
+The manual [Check the museum workflow](.github/workflows/check.yml) can run
+the same build and tests against a temporary PostgreSQL instance on GitHub.
+It has read-only repository permissions. Publish from the local checkout.
+
+## GitHub Pages
+
+[GitHub project sites](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+take their path from the publishing repository. The museum source is
+[greenere/ancientswe](https://github.com/greenere/ancientswe). The separate
+[greenere/mase](https://github.com/greenere/mase) repository holds the public
+files on `main`, with Pages configured to serve the branch root. The personal
+homepage stays separate.
+
+1. Use Git and the GitHub CLI. Check `gh auth status` or sign in with `gh auth login`.
+   The account must be able to push to `greenere/mase`.
+2. Review your local changes and run `npm run deploy`. The release includes edits
+   in the working directory, even if you have not committed them. It leaves the
+   source branch and its index alone.
+3. Check [Pages builds](https://github.com/greenere/mase/actions) after the push.
+   GitHub publishes asynchronously. An unchanged build skips the push.
+
+The script builds directly into a temporary clone. It copies the HTML shell,
+stylesheet, browser modules, assets and licenses using [the same rules as the
+local build](scripts/site.js). It never uploads the server, tests, deployment
+scripts, database, environment files or a stale `dist/`. Keep the generated
+`.nojekyll` marker in the publishing repository. Make changes in the source
+repository. To roll back, publish a known good copy of the source.
+
+## Optional Fly.io guestbook
+
+No Fly account, app or payment method is needed for the default release.
+The steps below are for a future public guestbook and can incur hosting and
+database charges.
+
+1. Provision an empty Fly app and a dedicated PostgreSQL database. Apply
+   [the schema](db/guestbook.sql) once using a database owner account.
+2. On the Fly app, set `MASE_DATABASE_URL` with the provider's TLS settings
+   and `MASE_RATE_SECRET` with a private, random value. Use
+   [Fly secrets](https://fly.io/docs/apps/secrets/). Keep both out of Git.
+3. Check [fly.toml](fly.toml) for the app region and allowed browser origin.
+   The browser sends the origin `https://greenere.github.io` for every project
+   on that host. [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+   cannot distinguish its individual paths. Review other
+   sites on that origin before enabling submissions.
+4. With the Fly CLI signed in, run the following with your provisioned app name.
+
+```sh
+MASE_FLY_APP=your-app-name npm run deploy -- --with-api
+```
+
+The [Docker image](Dockerfile) serves only `/api/guestbook` and uses external
+PostgreSQL for persistence. The deploy script checks the public read endpoint
+and its allowed origin before pushing the frontend. A failed check leaves Pages
+unchanged. The HTML only contains the public Fly origin. Running plain
+`npm run deploy` again removes the form from Pages. It does not stop a previously
+provisioned Fly service or delete any messages.
+
+## Vercel with an optional guestbook
+
+[Vercel Hobby](https://vercel.com/pricing) is intended for personal, non-commercial projects.
+Check the chosen database plan separately before opening submissions.
+
+1. Import the repository at its root. Choose **Other** as the framework. [vercel.json](vercel.json)
+   sets [the build and output directory](https://vercel.com/docs/project-configuration/vercel-json).
+   Vercel runs `npm run build` and serves `dist/`. Its [Node.js runtime](https://vercel.com/docs/functions/runtimes/node-js)
+   runs [api/guestbook.js](api/guestbook.js) at `/api/guestbook` alongside those files.
+2. Use a dedicated PostgreSQL database, for example through the
+   [Neon integration](https://neon.com/docs/guides/vercel-managed-integration).
+   Run [db/guestbook.sql](db/guestbook.sql) once with the database owner's SQL editor.
+   The first deployment can also run with the guestbook disabled.
+3. To enable submissions, configure both variables below for the same environment at
+   build time and runtime. Use a separate database for previews, or leave both variables
+   unset there. Redeploy after making changes.
+
+| Server setting | Value |
+| --- | --- |
+| `MASE_DATABASE_URL` | PostgreSQL connection string with the provider's TLS settings. For Neon, use a pooled connection string with a password. |
+| `MASE_RATE_SECRET` | A fresh, private random value, for example the output of `openssl rand -hex 32`. |
+
+Vercel adds an enable flag to the HTML. Keep both values out of the repository. For
+a separate runtime role, grant schema usage, insert on `mase_notes`, select on its public
+read columns (`id`, `approved_at`, `message`), usage on its identity sequence, and select,
+insert, update and delete on `mase_limits`. Reserve approval and deletion of messages for
+the curator's database account.
+
+### Checking the installation
+
+With the variables set in a local shell, run `npm ci` and `npm start` and open
+[the local museum](http://localhost:8080/). Use **Museum guide → All artifacts** to find
+**A Ticket for Two**. Submit a test message and verify that the public list stays unchanged
+until approval. Reopen the ticket after approval. A new request for the latest twelve
+approved messages runs each time you open it.
+
+To exercise the API against a disposable PostgreSQL database, set `MASE_TEST_DATABASE_URL`
+for `npm test`. The integration test creates a schema in a transaction and rolls it back.
+The [browser checks](docs/development.md#browser-checks) run on the local development server.
+
+### Moderation
+
+The shared book accepts plain text up to 160 characters. It does not send stamps,
+companion choices, or the private line from the Core. A submission starts pending. The public
+endpoint provides no moderation commands. Use the database SQL editor to review the queue.
+
+```sql
+SELECT id, submitted_at, message
+FROM mase_notes
+WHERE approved_at IS NULL
+ORDER BY submitted_at;
+```
+
+After reading the message, replace the example ID with the one you selected. To publish it, run
+
+```sql
+UPDATE mase_notes SET approved_at = now() WHERE id = 42 AND approved_at IS NULL;
+```
+
+To withdraw a message from public view and return it to the queue, run
+
+```sql
+UPDATE mase_notes SET approved_at = NULL WHERE id = 42;
+```
+
+Use the database console to delete rejected entries or honour removal requests. Messages remain
+stored until deleted. Before opening submissions, choose who reviews them, how often to clear
+the queue and how visitors can ask for removal.
+
+The API accepts up to three submissions per network address in each fixed ten-minute window.
+It uses [Vercel's client IP header](https://vercel.com/docs/headers/request-headers) on Vercel,
+[Fly's client IP header](https://docs.fly.io/networking/request-headers) on Fly and
+the socket address locally. A separate table stores a keyed, rotating counter without raw addresses.
+Subsequent writes clear counters older than eleven minutes. Visitors sharing a network share the
+allowance. Hosting and database providers may have their own logs. For a larger public opening,
+monitor usage and add edge request limits if necessary.

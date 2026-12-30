@@ -1,27 +1,47 @@
-// Zero-dependency static file server: `node server.js` then open http://localhost:8080
+// Local museum by default. The optional Fly service exposes only the API.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { page, siteFiles, bookEnabled } from './scripts/site.js';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const port = Number(process.env.PORT) || 8080;
+const apiOnly = process.env.MASE_API_ONLY === '1';
+if (apiOnly && !bookEnabled) throw new Error('Set MASE_DATABASE_URL and MASE_RATE_SECRET before starting the API');
+const host = apiOnly ? '0.0.0.0' : 'localhost';
+let port = Number(process.env.PORT) || 8080;
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
 };
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (path === '/api/guestbook' && bookEnabled) {
+      const { default: guestbook } = await import('./api/guestbook.js');
+      return await guestbook(req, res);
+    }
+    if (apiOnly) return res.writeHead(404).end();
     if (path.endsWith('/')) path += 'index.html';
-    const file = normalize(join(root, path));
-    if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+    const relative = normalize(path).slice(1);
+    if (!siteFiles.includes(relative.split('/')[0]) && !relative.startsWith('tests/')) {
+      res.writeHead(404).end(); return;
+    }
+    const file = join(root, relative);
     const s = await stat(file);
     if (!s.isFile()) throw new Error('not a file');
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(await readFile(file));
+    res.end(relative === 'index.html' ? page(await readFile(file, 'utf8')) : await readFile(file));
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }
-}).listen(port, () => console.log(`Museum open at http://localhost:${port}`));
+});
+
+server.on('error', error => {
+  if (error.code !== 'EADDRINUSE' || process.env.PORT || apiOnly || port >= 8090) throw error;
+  console.log(`Port ${port} is busy. Trying ${++port}.`);
+  server.listen(port, host);
+});
+server.on('listening', () => console.log(`${apiOnly ? 'API' : 'Museum'} open at http://${host}:${port}/`));
+server.listen(port, host);

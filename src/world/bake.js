@@ -71,12 +71,16 @@ export function bakeStation(museum) {
     const wallish = b.hz <= 0.2 && b.hx > 0.4;
     ao.setTransform(1, 0, 0, 1, -OFF, 0);
     ao.translate(px(b.cx), pz(b.cz));
-    ao.rotate(-Math.atan2(b.s, b.c));
+    if (!b.radius) ao.rotate(-Math.atan2(b.s, b.c));
     ao.shadowOffsetX = OFF;
     ao.shadowColor = wallish ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.55)';
     ao.shadowBlur = (wallish ? 0.55 : 0.4) * PX;
     ao.fillStyle = '#000';
-    ao.fillRect(-b.hx * PX, -b.hz * PX, b.hx * 2 * PX, b.hz * 2 * PX);
+    if (b.radius) {
+      ao.beginPath();
+      ao.arc(0, 0, b.radius * PX, 0, Math.PI * 2);
+      ao.fill();
+    } else ao.fillRect(-b.hx * PX, -b.hz * PX, b.hx * 2 * PX, b.hz * 2 * PX);
   }
   ao.setTransform(1, 0, 0, 1, 0, 0);
 
@@ -90,15 +94,47 @@ export function bakeStation(museum) {
     else if (l.kind === 'cove') band(ce, l, 1.6, 0.9);
   }
 
+  // Colour reflected from the suspended installations, including the warm
+  // and cool daylight that filters through the office blinds.
+  for (const h of museum.halls) {
+    if (h.custom) continue;
+    const tint = { cards:'#ffae5b', oracles:'#ffce82', habitat:'#ff9759', ceremonies:'#8fd7ff' }[h.id] || h.accent;
+    const wash = (ctx, dx, dz, radius, color) => {
+      const p = h.toWorld(dx,dz);
+      const x = px(p.x), z = pz(p.z), r = PX*radius;
+      const grad = ctx.createRadialGradient(x,z,0,x,z,r);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, tint+'00');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x-r,z-r,2*r,2*r);
+    };
+    wash(ce, 0,-2.65,6.3,tint+'ee');
+    wash(fl, 0,-2.65,4,tint+'98');
+    for (const s of [-1,1]) wash(fl,s*5.55,-6.8,3.6,tint+'bd');
+  }
+
+  // Soft pools under the cases keep small pieces visible against the darker deck.
+  for (const ex of museum.exhibits) {
+    if (ex.wall || ex.spot === false || ex.hall.custom) continue;
+    const x = px(ex.center.x), y = pz(ex.center.z);
+    const r = PX * Math.min(3.4, 1.8 + ex.hit.br);
+    const gr = fl.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,233,207,.75)');
+    gr.addColorStop(1, 'rgba(255,230,191,0)');
+    fl.fillStyle = gr;
+    fl.fillRect(x - r, y - r, r * 2, r * 2);
+  }
   const aoMap = texture(aoC, false), floorLight = texture(flC, true), ceilLight = texture(ceC, true);
-  for (const m of [M.deck, M.deckDark]) {
+  const floors = new Set([M.deck, M.deckDark]);
+  for (const h of museum.halls) if (h.floor) floors.add(h.floor);
+  for (const m of floors) {
     m.aoMap = aoMap;
     m.aoMapIntensity = 1;
     m.emissive = new THREE.Color(1, 1, 1);
     m.emissiveMap = floorLight;
-    m.emissiveIntensity = m === M.deck ? 0.3 : 0.5;
+    m.emissiveIntensity = m === M.deck ? .22 : .17;
     m.needsUpdate = true;
-    reflectiveFloor(m, m === M.deck ? 0.26 : 0.32, 2.5); // satin: a soft sheen, not a mirror
+    reflectiveFloor(m, m === M.deck ? .22 : .12, 2.5); // satin: a soft sheen, not a mirror
   }
   for (const m of [M.ceilingLit, M.ceilingDarkLit]) {
     m.emissive = new THREE.Color(1, 1, 1);
@@ -108,7 +144,7 @@ export function bakeStation(museum) {
   }
 
   // the second UV set: world x/z mapped onto the maps
-  const baked = new Set([M.deck, M.deckDark, M.ceilingLit, M.ceilingDarkLit]);
+  const baked = new Set([...floors, M.ceilingLit, M.ceilingDarkLit]);
   museum.root.updateMatrixWorld(true);
   const v = new THREE.Vector3();
   museum.root.traverse((o) => {
@@ -152,5 +188,5 @@ export function wallShade(mat, { spill = null, cove = null } = {}) {
 
 function tint(color) {
   const c = color.clone(), m = Math.max(c.r, c.g, c.b, 1e-4);
-  return c.multiplyScalar(0.16 / m);
+  return c.multiplyScalar(0.075 / m);
 }

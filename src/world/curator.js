@@ -18,7 +18,7 @@ export class CuratorLight {
     this.light = s;
     this.current = null;
     this.level = 0; // 0..1
-    this.peak = 13;
+    this.peak = 11;
   }
 
   // Exhibits cast shadows and everything receives them; glows and glass do neither.
@@ -44,8 +44,17 @@ export class CuratorLight {
       let best = 4.2 * 4.2;
       for (const ex of museum.exhibits) {
         if (!ex.center) continue;
+        if (Math.abs(ex.hall.level - eye.y) > 6) continue;
         const dx = ex.center.x - eye.x, dz = ex.center.z - eye.z, d = dx * dx + dz * dz;
         if (d < best) { best = d; pick = ex; }
+      }
+    }
+    // From the threshold, light the centrepiece before the visitor approaches it.
+    if (!pick) {
+      const here = museum.hallAt(eye.x, eye.z, eye.y);
+      if (here?.id === 'lobby') pick = museum.exhibits.find(ex => ex.id === 'statue');
+      else if (here && !here.custom) {
+        pick = museum.exhibits.find(e => e.hall === here && !e.wall && e.object.position.x === 0) || null;
       }
     }
     if (pick !== this.current) {
@@ -65,7 +74,7 @@ export class CuratorLight {
     const toEye = new THREE.Vector3(eye.x - c.x, 0, eye.z - c.z);
     if (toEye.lengthSq() < 1e-4) toEye.set(0, 0, 1);
     toEye.normalize();
-    this.light.position.set(c.x + toEye.x * 1.3, Math.max(c.y + 2.9, 3.4), c.z + toEye.z * 1.3);
+    this.light.position.set(c.x + toEye.x * 1.3, Math.max(c.y + 2.9, ex.hall.level + 3.4), c.z + toEye.z * 1.3);
     this.light.target.position.set(c.x, Math.max(0.2, c.y - 0.15), c.z);
     this.light.target.updateMatrixWorld();
   }

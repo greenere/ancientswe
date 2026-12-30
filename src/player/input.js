@@ -15,33 +15,58 @@ export class Input {
       this.handlers.lockChange?.(this.locked);
     });
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.enabled || !this.locked) return;
       // guard against the occasional huge delta browsers emit on lock
       if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
       this.player.look(e.movementX * this.sensitivity, e.movementY * this.sensitivity);
     });
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      this.keys.add(e.code);
+      if (e.target.closest?.('#p-widget .term') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLButtonElement && ['Space', 'Enter'].includes(e.code)) return;
+      if (this.enabled) this.keys.add(e.code);
+      if (e.repeat) return;
       if (e.code === 'KeyE' || e.code === 'Enter') this.handlers.inspect?.(e);
       if (e.code === 'KeyM') this.handlers.map?.();
       if (e.code === 'KeyN') this.handlers.sound?.();
       if (e.code === 'KeyB') this.handlers.music?.();
-      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+      if (this.enabled && (e.code.startsWith('Arrow') || e.code.startsWith('Page') || e.code === 'Space')) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
     dom.addEventListener('mousedown', (e) => {
-      if (this.locked && e.button === 0) this.handlers.inspect?.(e);
+      if (this.enabled && this.locked && e.button === 0) this.handlers.inspect?.(e);
+    });
+    let drag;
+    dom.addEventListener('pointerdown', e => {
+      if (this.enabled && !this.locked && e.button === 0 && e.pointerType === 'mouse') drag = [e.clientX, e.clientY];
+    });
+    dom.addEventListener('pointermove', e => {
+      if (drag && e.buttons && this.enabled && !this.locked) this.player.look(e.movementX * this.sensitivity, e.movementY * this.sensitivity);
+    });
+    dom.addEventListener('pointerup', e => {
+      if (drag && this.enabled && !this.locked && Math.hypot(drag[0] - e.clientX, drag[1] - e.clientY) < 5) this.handlers.inspect?.(e);
+      drag = null;
     });
     this.setupTouch();
   }
 
-  lock() {
-    try {
-      const p = this.dom.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => this.dom.requestPointerLock());
-    } catch { this.dom.requestPointerLock(); }
+  suspend() {
+    this.enabled = false;
+    this.keys.clear();
+    this.touch.active = false;
+    this.touch.stick = this.touch.look = null;
+    this.touch.vec.x = this.touch.vec.z = 0;
+    document.getElementById('stick').classList.remove('on');
+    document.getElementById('stick-knob').style.transform = '';
+  }
+
+  async lock() {
+    try { await this.dom.requestPointerLock({ unadjustedMovement: true }); }
+    catch {
+      // Locked pointers can be unavailable in embedded browsers. Keep drag-to-look.
+      try { await this.dom.requestPointerLock(); } catch {}
+    }
   }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
 
@@ -53,6 +78,8 @@ export class Input {
     if (k.has('KeyA')) x -= 1;
     if (k.has('KeyD')) x += 1;
     // arrow left/right turn instead of strafing (comfortable for keyboard-only visitors)
+    if (k.has('PageUp')) this.player.look(0, -.024);
+    if (k.has('PageDown')) this.player.look(0, .024);
     if (k.has('ArrowLeft')) this.player.look(-0.035, 0);
     if (k.has('ArrowRight')) this.player.look(0.035, 0);
     if (this.touch.active) { x += this.touch.vec.x; z += this.touch.vec.z; }

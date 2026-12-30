@@ -1,0 +1,149 @@
+# Visitor guide
+
+[Enter the museum](https://greenere.github.io/mase/) · [Station layout](#the-station) · [Collection by hall](#the-collection) · [Project home](../README.md)
+
+The museum runs on desktop, touch screens and WebXR headsets. In a WebXR browser,
+select **Enter VR** when the button appears. On phones and tablets the museum shows
+touch controls automatically.
+
+## Controls
+
+| | Desktop | Touch | VR |
+|---|---|---|---|
+| Move | WASD or ↑ ↓ | left joystick | left thumbstick (in the direction you look) |
+| Look | mouse (drag if capture is unavailable) · ← → · Page Up / Page Down | drag on the right side of the screen | turn your head · right stick snap-turns 30° |
+| Run | Shift | | |
+| Inspect an artifact or placard | E, Enter or click | tap **Examine** | point and pull the trigger |
+| Sit down or stand up | E, Enter or click | tap the seat prompt | pull the trigger |
+| Close the curator panel | E or Esc | × | pull the trigger at empty space or walk away |
+| Museum guide | M | tap the map | |
+| Photo mode | P | camera button | |
+| Take a photo | Space or shutter | shutter | |
+| Pause | Esc | pause button | |
+| Zoom while inspecting | − / + keys or buttons | − / + buttons | |
+| Pan a magnified view | drag or arrow keys | drag | |
+| Reset view | 0 or click the percentage | tap the percentage | |
+| Mute / unmute everything | N or the speaker button | speaker button (top left) | |
+| Music on / off | B or the note button | note button (top left) | |
+
+Open **Museum guide** before entering or during a visit. Select a room on the floor plan,
+search by topic or browse **All artifacts**. Choosing an artifact takes you to a clear
+viewing spot and opens the reader. When you examine a piece while walking, closing the
+reader returns you to where you stood. Use **Previous** and **Next** to browse the gallery.
+Some exhibits have an activity you discover when you open them. Switch to **Curator’s notes**
+and back without losing your work.
+
+![The working shell beside a green-screen terminal after a visitor runs ls, cat notes and ./a.out](screenshots/terminal-session.jpg)
+
+## Guided tours
+
+Open **Museum guide** and select **Tours**. Each stop adds a short curator’s note.
+Use **Next stop** to travel or close the reader to explore on foot.
+
+| Tour | What to follow |
+| --- | --- |
+| A line by hand | A single line of code from a punched card to the final human commit |
+| Who could you ask? | A question passed from a pager to the museum’s first curator |
+| The last seat | A counting error that reaches the ferry terminal |
+| A memory of your own | A thread from the Attention Loom to a ticket issued in 2847 |
+| Night shift, 2847 | Three maintenance jobs in The Machine Ages |
+
+On the night shift, collect a stamp at each station or skip straight to the
+ticket desk. The guide remembers your stamps in this browser and takes you
+back to the first unfinished job.
+
+The guide marks halls visited during this session. Under **Controls**, you can hide the minimap and reduce motion
+(head bob, dust, lift rides, automatic exhibit motion and interface transitions).
+
+## Taking a photo
+
+Press **P** while walking, sitting or examining an artifact. You can also use the camera button or
+choose **Museum guide** and open **Views**. Twelve interior viewpoints include the Mars Armillary,
+the Glass Bridge, the Attention Loom and the observation lounge. **The Machine Ages** frames
+both courier sails and the compiler orchard beneath the upper canopy. In the main galleries,
+try **A Forest of Languages**, **The Quiet Colleague** and **The Late Shift**.
+
+Choose **The Orbital Archive** for a view of the whole station above Mars. You can also select
+the station portrait on the east wall of the Atrium. Drag or use the arrow keys to orbit the station. **Done** returns you to your original position and view.
+
+Drag to aim or use the arrow keys. Set the zoom and turn on **Grid** to line up the shot.
+Press the shutter, then **Save PNG** or **Retake**. **Done** returns to the gallery or to
+the open artifact. The browser saves only the rendered scene. The camera works on desktop
+and touch screens and uses no camera hardware or upload service.
+
+## The station
+
+You arrive in **the Atrium** on the south side of the station, with a view of
+Mars and Phobos. Step through the gate into **the Ring**. The ten galleries
+on the outside of this eleven-sided corridor run clockwise from I to X.
+
+Each hall has a colour. Follow its light into the connecting passage and look
+left for a panel introducing the collection. Select a piece on the panel or
+walk the illuminated loop in either direction to return to the door.
+
+Along the inner glass, **the Long Handover** pairs each hall with an artifact
+from the same era. Twenty dates on the floor mark the path from the first
+compiler to the plain-language instructions people still write in 2847.
+
+Opposite the Atrium gate, the **Glass Bridge** leads to **the Core**.
+Follow the gold line straight across the circular lift platform.
+
+**The Last Line** in the Core closes the human galleries. Select **Take the lift to Act II**
+at the laptop or walk back to the middle of the bridge and select the platform. A single
+glass lift rises 16 metres to **Hall XI, After the Last Line**. You arrive facing the
+Attention Loom. Turn around for the Mars lounge or look down to call the lift again.
+Press **E** or select **Skip ride** to arrive immediately. Reduced motion and VR skip the ride.
+
+The **Mars Observation Lounge** shares a curved observation bay with the Glass Walk on the south side of Hall XI.
+Find it in the guide under **Upper deck**. Look at a chair or bench and select **Sit down**.
+Look around freely, then select **Stand up** or start walking to return to where you stood.
+The keypunch stool and workstation chair can also be reached from their artifact readers.
+
+![Four seats facing Mars and a small moon in the observation lounge](screenshots/mars-lounge.jpg)
+
+The guide's **Upper deck** tab opens Hall XI and its four chapters. Follow the coloured line
+clockwise from the Attention Loom. The later exhibits are speculative fiction, written as
+history from the perspective of the museum's curators in 2847.
+
+| Chapter | Years CE | Highlights |
+|---|---|---|
+| The Learning Machines | 1950–2025 | the perceptron, a mislabeled digit, the Attention Loom, a model card and an ancestral GPU |
+| The Apprentices | 2025–2031 | the token tray, the missing test and the last human review of a pull request |
+| The Inheritance | 2031–2200 | an optical program, a manual override, the Great Rollback and the Right to Fork |
+| The Machine Ages | 2200–2847 | the Model Family Tree, Earth’s last data center, an interstellar patch, a compiler orchard, the first curator, a shared second and a ticket for two |
+
+## The collection
+
+134 artifacts in fourteen spaces, including eleven numbered halls.
+
+| Hall | Title | Covers |
+|---|---|---|
+| — | The Atrium of Origins | *Homo Programmans* statue, Ada Lovelace's Note G, a Difference Engine fragment, the Rosetta Stone of Hello World |
+| — | The Ring · The Long Handover | the A-0 compiler tape, an ELIZA-style transcript, *The Last One*, code completion, the Arctic vault reel, ghost text, the chat window, the benchmark exam, an agent's night-shift log, the Intent |
+| I | The Age of Cards & Iron | the mainframe console, Hollerith's 1890 census tabulator, punched cards, keypunch, core memory, patch panels, tape drives |
+| II | The Glowing Glass | teletype, a video terminal with a working shell, vi and Emacs, the Unix pipeline, floppies, man pages |
+| III | The Tongues | a rotating tree where you can trace the influences on 28 languages, a wall of fifteen, the semicolon, tabs versus spaces, null, regular expressions, GOTO considered harmful, `hello, world` |
+| IV | The Hunt | the first logged bug, the rubber duck (you can explain your bug to it), stack traces, Y2K, the Heisenbug, the off-by-one fence, a core dump |
+| V | The Branching Ages | a commit graph with four paths to follow, merge conflicts, `report_FINAL_v2`, `git push --force`, `git blame`, a detached HEAD, the stash |
+| VI | The Trials | the Suite (one light per test, one red), code review and LGTM, the test pyramid, flaky tests, the build-status lava lamps, coverage gauges, red-green-refactor, the long build |
+| VII | Ceremonies of the Sprint | kanban, the stand-up circle, waterfall, the Agile Manifesto, planning poker, Gantt and burndown charts, the backlog, the conference call |
+| VIII | The Oracles | the bookshelf, the question-and-answer oracle, Ctrl+C / Ctrl+V, the unread manual, dial-up, the search box, the bus factor, conference lanyards |
+| IX | On Call | server racks, the pager, DNS, "no deploys on Friday", YAML, containers, dashboards, the nines, a patch panel of spaghetti |
+| X | Habitat of the Engineer | the cubicle, the whiteboard interview (try FizzBuzz), coffee, the hoodie, the sticker laptop, job titles, the ping-pong table, hackathon remains, the grid of faces |
+| — | The Last Line | the last hand-written commit, a dedication, and a laptop where you can leave a line of your own |
+| XI | After the Last Line | nineteen exhibits tracing the history of machine engineering through 2847 |
+
+Start in the Atrium with a greeting in five programming languages or use the numbered map
+on The Long Handover to visit a stop on the Ring. The Last Line laptop in the Core keeps
+your messages in your browser’s `localStorage`. **A Ticket for Two** can display your latest
+line when you visit on the same browser and origin. Select the travelling party and download
+your stamped ticket as a PNG. Including your private line in that image is optional. The shared
+guestbook, when enabled, has its own blank form and a separate submission button.
+
+Try changing the last word of a sentence at the Attention Loom. Each of the three
+coloured ribbons carries a different share of the light. The curators chose these weights
+to illustrate a reading of the sentence. Hall XI uses teaching replicas and illustrative
+examples. Its background reading includes
+[Cornell’s perceptron notes](https://www.cs.cornell.edu/courses/cs4780/2018fa/lectures/lecturenote03.html),
+[Attention Is All You Need](https://arxiv.org/abs/1706.03762) and
+[Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993).

@@ -124,7 +124,7 @@ export function assignReflectionLayers(root) {
   root.traverse((o) => {
     if (!o.isMesh || Array.isArray(o.material)) return;
     const m = o.material;
-    if (m.isMeshBasicMaterial && !m.transparent && !m.map && lum(m.color) > 0.9 && !m.userData.noReflect) o.layers.enable(LAYER_GLOW);
+    if (m.userData.reflectStrip || (m.isMeshBasicMaterial && !m.transparent && !m.map && lum(m.color) > 0.9 && !m.userData.noReflect)) o.layers.enable(LAYER_GLOW);
     else if (o.name === 'static-batch' && m.isMeshStandardMaterial && !m.transparent) o.layers.enable(LAYER_OCCLUDER);
   });
 }

@@ -45,8 +45,8 @@ function cubicle(hall) {
   block(o, 0.08, 0.03, D * 0.6, trim, W / 2, H, -D * 0.2);
   // desk
   const top = new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.6 });
-  block(o, W - 0.1, 0.03, 0.75, top, 0, 0.72, -D / 2 + 0.42);
-  block(o, 0.7, 0.03, 1.1, top, -W / 2 + 0.4, 0.72, 0.15);
+  block(o, W - 0.1, 0.03, 0.75, top, 0, 0.705, -D / 2 + 0.42);
+  block(o, 0.7, 0.03, .905, top, -W / 2 + 0.4, 0.705, .2475);
   block(o, 0.45, 0.68, 0.6, trim, W / 2 - 0.3, 0.02, -D / 2 + 0.38);
   // monitors with code and chat
   const code = screenTexture([
@@ -58,14 +58,28 @@ function cubicle(hall) {
     [['                o.children.append(p)', '#a9b7c6']],
     [['    return ', '#cc7832'], ['orders', '#a9b7c6']],
   ], { w: 1024, h: 600, size: 30, bg: '#1e1f24', fg: '#a9b7c6', scan: false });
-  const chat = canvasTexture(1024, 600, (g, w, h) => {
+  // Replay the interruption in the curator’s notes. Redraw only on a new message.
+  const messages = [
+    ['PM', 'quick question'], ['PM', 'is this a 1 or a 2 pointer?'],
+    ['ops-bot', 'Build #4127 failed'], ['lead', 'can someone look at prod'],
+    ['you', 'on it'], ['lead', 'ty'],
+  ];
+  let visible = messages.length;
+  const drawChat = (g, w, h) => {
     g.fillStyle = '#1a1d21'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#2b2f36'; g.fillRect(0, 0, 220, h);
     g.fillStyle = '#c9ccd3'; g.font = `24px ${FONT.sans}`;
     ['# general', '# dev', '# incidents', '# random', '# deploys'].forEach((c, i) => g.fillText(c, 20, 60 + i * 44));
-    const msgs = [['PM', 'quick question'], ['PM', 'is this a 1 or a 2 pointer?'], ['ops-bot', '⚠ build #4127 failed'], ['lead', 'can someone look at prod'], ['you', 'on it'], ['lead', 'ty 🙏']];
-    msgs.forEach(([who, m], i) => { g.fillStyle = '#e8e8e8'; g.font = `600 24px ${FONT.sans}`; g.fillText(who, 250, 60 + i * 84); g.fillStyle = '#c9ccd3'; g.font = `24px ${FONT.sans}`; g.fillText(m, 250, 92 + i * 84); });
-  });
+    messages.slice(0, visible).forEach(([who, text], i) => {
+      g.fillStyle = who === 'ops-bot' ? '#ff9475' : who === 'you' ? '#71deff' : '#ffe2a2';
+      g.font = '600 26px ' + FONT.sans;
+      g.fillText(who, 250, 53+i*91);
+      g.fillStyle = '#e0ebee';
+      g.font = '29px ' + FONT.sans;
+      g.fillText(text, 250, 91+i*91);
+    });
+  };
+  const chat = canvasTexture(1024, 600, drawChat);
   put(o, lcd({ tex: code, w: 0.58, h: 0.34 }), -0.32, 0.735, -D / 2 + 0.2, 0, 0.12, 0);
   put(o, lcd({ tex: chat, w: 0.58, h: 0.34 }), 0.36, 0.735, -D / 2 + 0.2, 0, -0.12, 0);
   put(o, keyboard({ w: 0.44, d: 0.14, caseMat: M.blackPlastic, keyMat: M.greyPlastic, tilt: 0.03 }), 0, 0.735, -D / 2 + 0.6);
@@ -80,7 +94,7 @@ function cubicle(hall) {
   }
   // sticky notes on the monitor bezel and partition
   const notes = [['DON\'T DEPLOY FRIDAY', '#ffe66b'], ['pw: hunter2', '#ff9ecb'], ['call dentist', '#8fd3ff'], ['standup 9:30', '#b6f29a']];
-  notes.forEach(([t, c], i) => put(o, stickyNote(t, c, 0.075, 0.9), -0.62 + i * 0.13 + (i > 1 ? 0.55 : 0), 1.23, -D / 2 + 0.205 + (i > 1 ? 0.02 : 0), 0, i > 1 ? -0.12 : 0.12, (i - 1.5) * 0.08));
+  notes.forEach(([t, c], i) => put(o, stickyNote(t, c, 0.075, 0.9), -0.62 + i * 0.13 + (i > 1 ? 0.77 : 0), 1.266, -D / 2 + 0.25, 0, i > 1 ? -0.12 : 0.12, (i - 1.5) * 0.08));
   for (let i = 0; i < 6; i++) put(o, stickyNote(['ideas', 'TODO', 'fix later', '???', 'ask Dave', 'v2'][i], ['#ffe66b', '#ffc27a', '#ffe66b', '#ff9ecb', '#8fd3ff', '#b6f29a'][i], 0.09), -0.9 + (i % 3) * 0.13, 1.2 - ((i / 3) | 0) * 0.12, -D / 2 + 0.035, 0, 0, (i - 2) * 0.05);
   // headphones
   const hp = new THREE.Group();
@@ -97,9 +111,18 @@ function cubicle(hall) {
   put(o, cyl(0.022, 0.022, 0.08, new THREE.MeshStandardMaterial({ color: 0x5f8a4a, roughness: 0.7 }), 10), -1.05, 0.83, -D / 2 + 0.2);
   put(o, paperStack(0.21, 0.29, 0.05), -W / 2 + 0.4, 0.735, 0.4, 0, 0.3, 0);
   for (let i = 0; i < 3; i++) put(o, book(0.17, 0.24, 0.04, [0x2b3a5c, 0xb04a2a, 0x3a5a40][i], ['Clean Code', 'Learn Rust in 24 Hours', 'Design Patterns'][i]), -W / 2 + 0.2, 0.735 + 0.12, 0.3 + i * 0.045, 0, Math.PI / 2, Math.PI / 2);
-  put(o, chair(), 0.1, 0, -D / 2 + 1.05, 0, Math.PI + 0.3, 0);
+  const seat = put(o, chair(), 0.1, 0, -D / 2 + 1.05, 0, Math.PI + 0.3, 0);
   hall.add({
-    id: 'cubicle', object: o, pos: [0, -5.6], collide: [2.7, 2.1],
+    seating: { object: seat, width: .59, depth: .57, height: 1.1, yaw: Math.PI-.18, pitch: -.26, title: 'Sit at the desk' },
+    merge: true,
+    update(t, dt, ex, { player }) {
+      const n = player.reduceMotion ? messages.length : Math.min(messages.length, 1 + Math.floor(t%16 / 1.75));
+      if (visible === n) return;
+      visible = n;
+      drawChat(chat.image.getContext('2d'), chat.image.width, chat.image.height);
+      chat.needsUpdate = true;
+    },
+    id: 'cubicle', object: o, pos: [0, -3.14], collide: [2.7, 2.1],
     placard: { x: 1.75, z: 1.2 },
     title: 'The Workstation', date: 'Habitat diorama, c. 2016 CE',
     provenance: 'Reconstructed from 212 excavated desks',
@@ -149,7 +172,7 @@ function whiteboard(hall) {
   put(o, box(0.8, 0.03, 0.08, frame), 0, 0.76, 0.05);
   for (const [x, c] of [[-0.2, 0x1f3f8f], [0, 0xb3261e], [0.2, 0x222222]]) put(o, cyl(0.012, 0.012, 0.13, new THREE.MeshStandardMaterial({ color: c }), 10), x, 0.785, 0.05, 0, 0, Math.PI / 2);
   hall.add({
-    id: 'interview', object: o, pos: [-4.6, -0.5], rot: 0.4,
+    id: 'interview', object: o, pos: [-4.96, 0.5], rot: 1.32,
     title: 'The Whiteboard Interview', date: 'Hiring ritual, c. 1995 – 2030 CE',
     provenance: 'Whiteboard from an interview room, not erased',
     short: 'To join the profession, candidates solved puzzles in marker pen while strangers watched.',
@@ -158,12 +181,12 @@ function whiteboard(hall) {
       'The board preserves two classics. <em>Invert a binary tree</em> became infamous in 2015 when a celebrated author of widely used software remarked publicly that he had been rejected for failing to do it at a whiteboard. <em>FizzBuzz</em>, a simple counting exercise, was used to filter out applicants who could not program at all, and filtered out a surprising number.',
       'Candidates prepared for months, working through hundreds of practice problems. A whole industry of books and websites served them. The interviewers, by most accounts, had to look up the answers too.',
     ],
-    widget: fizzWidget,
+    action: 'Try FizzBuzz', widget: fizzWidget,
   });
 }
 
 function fizzWidget(el, ctx) {
-  el.innerHTML = '<h3>Your interview question</h3><p class="small">Print the numbers 1 to N. For multiples of 3 print "Fizz", for multiples of 5 print "Buzz", for both print "FizzBuzz".</p><input id="fz-n" type="number" min="1" max="300" value="30" /><button id="fz-go">Run</button><div class="fb" id="fz-out"></div>';
+  el.innerHTML = '<h3>Your interview question</h3><p class="small">Print the numbers 1 to N. For multiples of 3 print "Fizz", for multiples of 5 print "Buzz", for both print "FizzBuzz".</p><input id="fz-n" aria-label="Count up to" type="number" min="1" max="300" value="30" /><button id="fz-go">Run</button><div class="fb" id="fz-out"></div>';
   const out = el.querySelector('#fz-out');
   el.querySelector('#fz-go').addEventListener('click', () => {
     const n = Math.max(1, Math.min(300, Number(el.querySelector('#fz-n').value) || 30));
@@ -191,7 +214,8 @@ function coffee(hall) {
   // a tower of used cups
   for (let i = 0; i < 5; i++) put(o, cyl(0.035, 0.03, 0.09, new THREE.MeshStandardMaterial({ color: 0xf2eee2, roughness: 0.8 }), 14, true), 0.3, 0.9 + i * 0.03, -0.15);
   hall.add({
-    id: 'coffee', object: o, pos: [4.6, 0.3], rot: -0.4,
+    id: 'coffee', object: o, pos: [4.85, 0.62], rot: -1.32,
+    placard: { left: true },
     title: 'The Fuel', date: 'Espresso machine, office kitchen, c. 2014 CE',
     provenance: 'Seized from a break room after nine years of continuous service',
     short: 'Every excavated engineering floor has one. Analysis of the residue suggests it ran almost without pause.',
@@ -230,7 +254,7 @@ function uniform(hall) {
   const badge = textTexture('VISITOR?\nno: ENGINEER', { w: 256, h: 160, size: 28, color: '#222', font: FONT.sans, weight: '700', bg: '#f4f4f0' });
   put(g, plane(0.07, 0.045, new THREE.MeshStandardMaterial({ map: badge })), 0, 1.04, 0.14);
   hall.add({
-    id: 'uniform', object: o, pos: [-5.4, -5.4], rot: 0.5,
+    id: 'uniform', object: o, pos: [-5.5, -5.83], rot: 0.91,
     title: 'The Uniform', date: 'Hooded sweatshirt, headphones and badge, c. 2012 CE',
     provenance: 'Dress form; garments assembled from three cities',
     short: 'Engineers had no official dress. Nonetheless, they all wore this.',
@@ -273,7 +297,7 @@ function laptop(hall) {
   put(top, L, 0, 0.03, 0.02, 0, Math.PI + 0.4, 0);
   put(top, box(0.2, 0.03, 0.14, M.darkWood), 0, 0.015, 0.02);
   hall.add({
-    id: 'laptop', object: group, pos: [5.4, -5.4], rot: -0.5,
+    id: 'laptop', object: group, pos: [5.5, -6.72], rot: -0.82,
     title: 'The Sticker Shield', date: 'Laptop with stickers, c. 2018 CE',
     provenance: 'Lid presented outward, as its owner intended',
     short: 'Engineers covered their laptop lids in stickers: languages, tools, conferences, jokes. It was a coat of arms.',
@@ -366,7 +390,7 @@ function pingPong(hall) {
   });
   put(o, sph(0.02, M.whitePlastic, 16, 12), 0.3, Ht + 0.02, 0.45);
   hall.add({
-    id: 'ping-pong', object: o, pos: [0, -1.6],
+    id: 'ping-pong', object: o, pos: [5.48, -3.1], rot: -Math.PI / 2,
     title: 'The Ping-Pong Table', date: 'Workplace amenity, c. 2000 – 2022 CE',
     provenance: 'Recovered from a start-up office, the net still taut',
     short: 'Technology companies competed for engineers with free food, beanbags and table tennis. Many engineers swear that the real architecture decisions were made here.',
@@ -418,7 +442,7 @@ function pizza(hall) {
   const tm = new THREE.MeshStandardMaterial({ map: tent, roughness: 0.8 });
   for (const s of [1, -1]) put(t, plane(0.2, 0.05, tm), 0.25, 0.023, 0.24 + s * 0.012, s * -0.5, s < 0 ? Math.PI : 0, 0);
   hall.add({
-    id: 'hackathon', object: o, pos: [5.9, 2.4], rot: -2.35,
+    id: 'hackathon', object: o, pos: [6.56, 2.46], rot: -2.53,
     title: 'Hackathon Remains', date: 'Pizza boxes and cans, c. 2015 CE',
     provenance: 'Excavated at dawn. The last slice was untouched.',
     short: 'Teams gathered to build something from nothing in a day or two, fuelled by pizza and caffeine. One slice was always left.',
@@ -490,7 +514,7 @@ function videoCall(hall) {
   });
   put(o, plane(W, H, screenMat(tex, 0.85)), 0, y, 0.052);
   hall.add({
-    id: 'video-call', object: o, pos: [-7.84, -3.0], rot: Math.PI / 2, wall: true, collide: false,
+    id: 'video-call', object: o, pos: [-7.84, -2.7], rot: Math.PI / 2, wall: true, collide: false,
     placard: { wall: true, x: 1.65, y: 1.3, z: 0.03 },
     title: 'The Grid of Faces', date: 'Video meeting, c. 2020 – 2031 CE',
     provenance: 'Screen recovered with the meeting still in progress',

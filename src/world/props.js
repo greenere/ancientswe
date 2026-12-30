@@ -115,6 +115,24 @@ export function caseOnPlinth(w, d, ph = 1.0, ch = 0.5, glass = true) {
   return { group, top };
 }
 
+export function plant(g, x, z) {
+  const p = new THREE.Group();
+  put(p, cyl(0.42, 0.36, 0.62, M.shell, 32), 0, 0.31, 0);
+  put(p, cyl(0.43, 0.43, 0.02, glow(0x8fd8ff, 2), 32), 0, 0.05, 0);
+  const foliage = [0x38674d, 0x549062, 0x619057].map(color => new THREE.MeshStandardMaterial({ color, roughness: .65 }));
+  put(p, cyl(.38, .38, .022, M.darkWood), 0, .62, 0);
+  for (let i = 0; i < 19; i++) {
+    const a = i * 2.4, reach = .18 + .4 * (i / 19);
+    const x = Math.cos(a) * reach, z = Math.sin(a) * reach, y = 1.96 - reach * 1.45 + .12 * Math.cos(i);
+    limb(p, [0, .61, 0], [x, y, z], .012, foliage[0]);
+    const leaf = put(p, sph(1, foliage[i % 3], 10, 8), x, y, z);
+    leaf.scale.set(.13, .41, .034);
+    leaf.rotation.set(.25 + reach * 2, Math.PI / 2 - a, 0, 'YXZ');
+  }
+  p.add(contactShadow(1.4, 1.4, 0.4));
+  put(g, p, x, 0, z);
+}
+
 // A seat in the archive's style: a white slab on a dark spine with light beneath.
 export function bench(len = 2.2) {
   const g = new THREE.Group();
@@ -203,7 +221,24 @@ export function figure(pose = 'stand', mat = M.marble, extra = {}) {
   limb(g, [p.pelvis[0] - 0.1, p.pelvis[1], p.pelvis[2]], [p.pelvis[0] + 0.1, p.pelvis[1], p.pelvis[2]], 0.13, mat);
   limb(g, p.neck, p.chestTop, 0.055, mat);
   const head = put(g, sph(0.105, mat, 24, 18), ...p.head);
-  head.scale.set(0.92, 1.1, 1);
+  head.scale.set(.92, 1.16, 1);
+  // A carved brow, hairline, ears and collar give the marble figures a profile.
+  const [x, y, z] = p.head;
+  const hair = put(g, sph(.11, mat), x, y + .048, z - .018);
+  hair.scale.set(1, .82, 1.02);
+  put(g, sph(.023, mat), x, y - .016, z + .097).scale.set(.74, 1.15, 1);
+  for (const s of [-1, 1]) {
+    put(g, sph(.022, mat), x + s * .094, y - .01, z).scale.set(.57, 1.4, 1);
+    limb(g, [s * .09, p.neck[1], p.neck[2]], [0, p.neck[1] - .12, p.neck[2] + .095], .018, mat);
+  }
+  if (pose === 'sitType' || extra.glasses) {
+    for (const s of [-1, 1]) {
+      put(g, torus(.038, .005, mat), x + s * .044, y + .004, z + .102);
+      limb(g, [s * .082, y + .012, z + .102], [s * .1, y + .01, z], .005, mat);
+    }
+    limb(g, [-.008, y, z + .105], [.008, y, z + .105], .006, mat);
+  }
+  if (extra.bun) put(g, sph(.069, mat), 0, y + .09, z - .095);
   limb(g, mir(p.sh), p.sh, 0.07, mat);
   // right arm
   limb(g, p.sh, p.el, 0.052, mat); limb(g, p.el, p.ha, 0.045, mat);

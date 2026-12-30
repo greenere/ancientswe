@@ -1,3 +1,4 @@
+import { midnight } from './activities.js';
 // HALL IV: The Hunt (debugging)
 import * as THREE from 'three';
 import { M, screenMat } from '../world/materials.js';
@@ -54,7 +55,7 @@ function firstBug(hall) {
   put(top, plane(0.29, 0.39, pm(left)), -0.15, 0.027, 0, -Math.PI / 2, 0, 0.0);
   put(top, plane(0.29, 0.39, pm(right)), 0.15, 0.027, 0, -Math.PI / 2, 0, 0.0);
   hall.add({
-    id: 'first-bug', object: group, pos: [-4.6, -4.6], rot: 0.3,
+    id: 'first-bug', object: group, pos: [-4.7, -5.12], rot: 1.1,
     title: 'The First Bug', date: 'Harvard Mark II logbook, 9 September 1947 CE (facsimile)',
     provenance: 'Original preserved in a national museum of the period',
     short: '"First actual case of bug being found." A moth, taped into the logbook of a relay computer.',
@@ -86,7 +87,7 @@ function duck(hall) {
     const wing = put(d, sph(0.05, y, 16, 12), -0.01, 0.1, s * 0.1); wing.scale.set(1.4, 0.6, 0.4);
   }
   hall.add({
-    id: 'duck', object: o, pos: [0, -3.2], rot: -Math.PI / 2 + 0.6,
+    id: 'duck', object: o, pos: [0, -2.72], rot: -0.45,
     title: 'Rubber Duck', date: 'Debugging companion, popularised 1999 CE',
     provenance: 'Found on approximately one desk in five',
     short: 'Explain your code to the duck, line by line, and the bug will reveal itself. The duck never needed to answer.',
@@ -96,13 +97,13 @@ function duck(hall) {
       'The museum\'s duck is available for consultation. It is an excellent listener.',
       'NOTE: Some scholars argue that the duck was the first non-human member of a software team. The museum takes no position.',
     ],
-    widget: duckWidget,
+    action: 'Talk to the duck', widget: duckWidget,
     sound: 'quack',
   });
 }
 
 function duckWidget(el, ctx) {
-  el.innerHTML = '<h3>Explain your bug to the duck</h3><textarea id="dk" rows="3" placeholder="It should return the user, but it returns null because..."></textarea><button id="dk-go">Explain</button><div class="duck-log" id="dk-log"></div>';
+  el.innerHTML = '<h3>Explain your bug to the duck</h3><textarea aria-label="Explain your bug" id="dk" rows="3" placeholder="It should return the user, but it returns null because..."></textarea><button id="dk-go">Explain</button><div class="duck-log" id="dk-log"></div>';
   const log = el.querySelector('#dk-log');
   let n = 0;
   const say = (cls, t) => { const p = document.createElement('div'); p.className = cls; p.textContent = t; log.appendChild(p); log.scrollTop = 1e6; };
@@ -114,6 +115,7 @@ function duckWidget(el, ctx) {
     ta.value = '';
     n++;
     setTimeout(() => {
+      if (!log.isConnected) return;
       ctx.audio.play('quack');
       const replies = ['🦆 …', '🦆 Quack.', '🦆 (tilts head)', '🦆 …quack?'];
       say('duck', replies[Math.min(n - 1, replies.length - 1)]);
@@ -207,7 +209,7 @@ function stackTrace(hall) {
 
 // ---- Y2K -------------------------------------------------------------------------------
 function y2k(hall) {
-  const flap = (text, red) => canvasTexture(1600, 360, (g, w, h) => {
+  const flap = (text, red, full = false) => canvasTexture(1600, 360, (g, w, h) => {
     g.fillStyle = '#111214'; g.fillRect(0, 0, w, h);
     const cw = 72, gap = 10, x0 = (w - text.length * (cw + gap)) / 2;
     g.font = `600 92px ${FONT.mono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -220,14 +222,16 @@ function y2k(hall) {
       g.fillStyle = '#0a0a0b'; g.fillRect(x, 143, cw, 4);
     }
     g.fillStyle = '#8a857c'; g.font = `30px ${FONT.sans}`;
-    g.fillText(red ? 'SYSTEM DATE   (stored as two digits: "00")' : 'SYSTEM DATE   (stored as two digits: "99")', w / 2, 300);
+    g.fillText(full ? 'SYSTEM DATE   (stored as four digits)' : red ? 'SYSTEM DATE   (stored as two digits: "00")' : 'SYSTEM DATE   (stored as two digits: "99")', w / 2, 300);
   });
   const a = flap('1999-12-31 23:59:59', false), b = flap('1900-01-01 00:00:00', true);
+  const clocks = [a, b, flap('1999-12-31 23:59:59', false, true), flap('2000-01-01 00:00:00', false, true)];
   const mat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: a, emissiveIntensity: 0.9, roughness: 0.4 });
   const o = new THREE.Group();
   put(o, box(4.1, 1.0, 0.12, M.blackPlastic), 0, 2.1, 0.06);
   put(o, plane(4.0, 0.9, mat), 0, 2.1, 0.121);
   hall.add({
+    action: 'Turn the clock', widget: (el, ctx, ex) => midnight(el, n => { ex.clock = n == null ? null : clocks[n]; }),
     id: 'y2k', object: o, pos: [0, -8.84], wall: true, collide: false,
     placard: { wall: true, x: 2.55, y: 1.35, z: 0.03 },
     title: 'The Millennium Bug', date: 'Y2K, 1 January 2000 CE',
@@ -239,7 +243,7 @@ function y2k(hall) {
       'Midnight came, and almost nothing happened. The public concluded the danger had been exaggerated. The engineers concluded that this was what success looked like. It was a lesson the profession would learn repeatedly: when maintenance works, nobody notices.',
       'NOTE: A similar problem awaits clocks that count seconds from 1970 in 32 bits. They overflow on 19 January 2038. The museum\'s records of that date are incomplete.',
     ],
-    update(t) { const want = (t % 6) > 4.2 ? b : a; if (mat.emissiveMap !== want) { mat.emissiveMap = want; mat.needsUpdate = true; } },
+    update(t) { const want = this.clock ?? ((t % 6) > 4.2 ? b : a); if (mat.emissiveMap !== want) { mat.emissiveMap = want; mat.needsUpdate = true; } },
   });
 }
 
@@ -303,7 +307,7 @@ function worksOnMyMachine(hall) {
   for (const s of [-1, 1]) put(seal, box(0.04, 0.12, 0.004, M.red), s * 0.03, -0.11, -0.004, 0, 0, s * 0.25);
   put(pc, seal, 0, 0.3, 0.24);
   hall.add({
-    id: 'works-on-my-machine', object: o, pos: [4.6, -4.6], rot: -0.3,
+    id: 'works-on-my-machine', object: o, pos: [4.72, -5.1], rot: -1.1,
     title: 'Works on My Machine', date: 'Certification seal and workstation, c. 2005 CE',
     provenance: 'The machine in question',
     short: 'The engineer\'s classic defence. The code ran perfectly here; elsewhere, it did not.',
@@ -332,7 +336,7 @@ function heisenbug(hall, ctx) {
   top.add(bug);
   const v = new THREE.Vector3(), dir = new THREE.Vector3(), eye = new THREE.Vector3();
   hall.add({
-    id: 'heisenbug', object: group, pos: [-4.4, 0.4], rot: 0.3,
+    id: 'heisenbug', object: group, pos: [-4.88, 0.41], rot: 1.27,
     title: 'Heisenbug', date: 'Specimen, c. 1985 – 2031 CE',
     provenance: 'Observed only indirectly',
     short: 'A bug that disappears when you try to look at it. Try looking directly at this one.',
@@ -349,7 +353,7 @@ function heisenbug(hall, ctx) {
       const dist = to.length();
       const watched = dist < 9 && to.normalize().dot(dir) > 0.985;
       const target = watched ? 0 : 1;
-      mat.opacity += (target - mat.opacity) * Math.min(1, dt * (watched ? 10 : 1.5));
+      mat.opacity += (target - mat.opacity) * (ctx.player.reduceMotion ? 1 : Math.min(1, dt * (watched ? 10 : 1.5)));
       bug.visible = mat.opacity > 0.02;
       bug.rotation.y = Math.sin(t * 0.8) * 0.6;
     },
@@ -384,7 +388,7 @@ function breakpoint(hall) {
   slab.position.y = 0.12 + 0.82;
   o.add(slab);
   hall.add({
-    id: 'breakpoint', object: o, pos: [4.4, 0.4], rot: -0.3,
+    id: 'breakpoint', object: o, pos: [4.87, 0.48], rot: -1.3,
     title: 'The Breakpoint', date: 'Interactive debuggers, 1960s – 2031 CE',
     provenance: 'Relief after a debugging session, line 43',
     short: 'Click beside a line, and the program would freeze there so you could look inside. The red dot meant "stop here".',
@@ -428,7 +432,7 @@ function offByOne(hall) {
   const code = textTexture('for (i = 0; i <= 10; i++)', { w: 1024, h: 96, size: 52, font: FONT.mono, weight: '500', color: '#c9a45a' });
   put(o, plane(0.78, 0.073, new THREE.MeshStandardMaterial({ map: code, transparent: true, roughness: 0.4, metalness: 0.6 })), -0.45, base + 0.002, 0.17, -Math.PI / 2, 0, 0);
   hall.add({
-    id: 'off-by-one', object: o, pos: [-6.2, -7.2], rot: 0.95,
+    id: 'off-by-one', object: o, pos: [-6, -7.2], rot: 0.48,
     title: 'The Off-by-One', date: 'Fencepost error, a specimen found in every era',
     provenance: 'Built to specification. The specification was wrong by one.',
     short: 'A fence of ten sections needs eleven posts. Engineers miscounted boundaries like this so often that the mistake had its own name.',
@@ -493,7 +497,7 @@ function coreDump(hall) {
   g.computeVertexNormals();
   o.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide })));
   hall.add({
-    id: 'core-dump', object: o, pos: [6.2, -7.2], rot: -0.95,
+    id: 'core-dump', object: o, pos: [6.35, -7.23], rot: -0.48,
     title: 'Core Dump', date: 'Memory of a crashed program, printed in full, c. 1975 CE (re-creation)',
     provenance: 'One crash, one cart of paper',
     short: 'When a program crashed, the system wrote out everything in its memory for an engineer to study. The name came from memory woven of magnetic cores.',

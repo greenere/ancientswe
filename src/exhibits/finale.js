@@ -1,4 +1,5 @@
-// EPILOGUE: The Last Line
+// Act I closes in the Core.
+import { cascade } from '../world/landmarks.js';
 import * as THREE from 'three';
 import { M, screenMat, glow } from '../world/materials.js';
 import { put, box, cyl, sph, plane, block, rbox, contactShadow, bench, lightBeam } from '../world/props.js';
@@ -6,28 +7,47 @@ import { PLAN } from '../world/museum.js';
 import { canvasTexture, FONT, carvedTexture, drawWrapped, radialTexture, rng } from '../world/textures.js';
 
 const STORE = 'mase-last-lines';
-const loadLines = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
-const saveLines = (l) => { try { localStorage.setItem(STORE, JSON.stringify(l.slice(0, 12))); } catch { /* private mode */ } };
+// A blocked or full storage area should still let the line travel upstairs
+// with the visitor during this session.
+let visitLines;
+function loadLines() {
+  if (visitLines) return visitLines;
+  try {
+    const lines = JSON.parse(localStorage.getItem(STORE));
+    if (Array.isArray(lines)) return lines.filter(v => typeof v?.text === 'string').slice(0, 12);
+  } catch { /* storage unavailable */ }
+  return [];
+}
+export function lastMessage() {
+  return loadLines()[0]?.text || '';
+}
+function saveLines(lines) {
+  const recent = lines.slice(0, 12);
+  try {
+    localStorage.setItem(STORE, JSON.stringify(recent));
+    visitLines = null;
+  } catch { visitLines = recent; }
+}
 
 // The Core: entrance (the bridge) at local +z, the last commit at the centre over
 // a ring of glass floor with Mars beneath it.
 export function build(hall) {
-  lastLine(hall);
-  dedication(hall);
   corpus(hall);
   handles(hall);
+  dedication(hall);
+  lastLine(hall);
   motes(hall);
+  cascade(hall);
   for (const x of [-3.4, 3.4]) {
-    put(hall.group, bench(2.2), x, 0, 6.1);
-    hall.localCollider(x, 6.1, 2.3, 0.6);
+    hall.seat(put(hall.group, bench(2.2), x, 0, 6.1), 2.3, .6, { yaw: Math.atan2(x,6.1), pitch: .17 });
   }
-  // light falling through the oculus onto the pedestal
+  // Light from the reflector above the pedestal.
   put(hall.group, lightBeam(2.6, 3.0, PLAN.coreH, 0xfff4e0, 0.06), 0, PLAN.coreH / 2, 0);
 }
 
 function drawScreen(g, w, h, visitorLines) {
   g.fillStyle = '#0d0f12'; g.fillRect(0, 0, w, h);
-  g.font = `30px ${FONT.mono}`;
+  g.font = `46px ${FONT.mono}`;
   const L = [
     ['$ git log -1 -p', '#8a857c'],
     ['commit 5e1f0c27a9d3', '#d9b45a'],
@@ -42,13 +62,16 @@ function drawScreen(g, w, h, visitorLines) {
     ['     total += values[i];', '#d8d4cb'],
   ];
   let y = 60;
-  for (const [t, c] of L) { g.fillStyle = c; g.fillText(t, 50, y); y += 44; }
+  for (const [t, c] of L) { g.fillStyle = c; g.fillText(t, 50, y); y += 54; }
+  g.font = `36px ${FONT.mono}`;
   if (visitorLines.length) {
     y += 20;
     g.fillStyle = '#8a857c'; g.fillText('$ git log --oneline --author=visitors', 50, y); y += 44;
     for (const v of visitorLines.slice(0, 5)) { g.fillStyle = '#d9b45a'; g.fillText(v.sha, 50, y); g.fillStyle = '#d8d4cb'; g.fillText(v.text.slice(0, 56), 220, y); y += 44; }
   }
-  g.fillStyle = '#8a857c'; g.fillText('$ ', 50, Math.min(h - 40, y + 30));
+  const prompt = Math.min(h - 40, y + 30);
+  g.fillStyle = '#8a857c'; g.fillText('$ ', 50, prompt);
+  return prompt;
 }
 
 function lastLine(hall) {
@@ -56,30 +79,41 @@ function lastLine(hall) {
   put(o, cyl(0.62, 0.7, 1.0, M.marbleBlack, 48), 0, 0.5, 0);
   put(o, cyl(0.64, 0.64, 0.02, M.brass, 48), 0, 1.01, 0);
   put(o, cyl(0.72, 0.72, 0.012, glow(0xf0d9a8, 2.2), 48), 0, 0.012, 0);
-  const tex = canvasTexture(1600, 1000, (g, w, h) => drawScreen(g, w, h, loadLines()));
+  const tex = canvasTexture(1600, 1000, () => {});
   const alu = new THREE.MeshStandardMaterial({ color: 0x8f9298, roughness: 0.3, metalness: 0.8 });
   const L = new THREE.Group();
   put(L, rbox(0.36, 0.014, 0.25, 0.006, alu), 0, 0.007, 0);
   put(L, box(0.31, 0.002, 0.11, M.blackPlastic), 0, 0.015, -0.03);
+  const keys = new THREE.InstancedMesh(new THREE.BoxGeometry(.017, .003, .015), M.trim, 91);
+  let key = 0;
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 16; col++) {
+      if (row === 5 && col >= 5 && col <= 10) continue;
+      keys.setMatrixAt(key++, new THREE.Matrix4().makeTranslation((col-7.5)*.019, .017, row*.018-.075));
+    }
+  }
+  keys.setMatrixAt(key, new THREE.Matrix4().makeScale(6.55, 1, 1).setPosition(0, .017, .015));
+  L.add(keys);
+  put(L, rbox(.122, .002, .075, .001, M.steel), 0, .014, .073);
   const lid = new THREE.Group();
   lid.position.set(0, 0.014, -0.125);
   lid.rotation.x = -0.22;
   put(lid, rbox(0.36, 0.23, 0.008, 0.004, alu), 0, 0.115, 0);
   put(lid, plane(0.33, 0.206, screenMat(tex, 1.2)), 0, 0.115, 0.0045);
-  const cursor = put(lid, plane(0.007, 0.012, new THREE.MeshBasicMaterial({ color: 0xd8d4cb, toneMapped: false })), -0.165 + 0.33 * (92 / 1600), 0.115 + 0.103 - 0.206 * ((Math.min(1000 - 40, 60 + 11 * 44 + 30) - 10) / 1000), 0.005);
+  const cursor = put(lid, plane(.005, .008, glow('#d8d4cb', 1)), -.144, 0, .005);
   L.add(lid);
   put(o, L, 0, 1.02, 0.05);
   const redraw = () => {
     const c = tex.userData.canvas;
     const lines = loadLines();
-    drawScreen(c.getContext('2d'), c.width, c.height, lines);
+    const yPix = drawScreen(c.getContext('2d'), c.width, c.height, lines) - 12;
     tex.needsUpdate = true;
-    const yPix = Math.min(1000 - 40, 60 + 11 * 44 + (lines.length ? 20 + 44 + Math.min(5, lines.length) * 44 : 0) + 30) - 10;
     cursor.position.y = 0.115 + 0.103 - 0.206 * (yPix / 1000);
   };
   redraw();
   hall.add({
-    id: 'last-line', object: o, pos: [0, 0], beam: false,
+    id: 'last-line', object: o, pos: [0, 0], collide: { radius: 0.72 }, beam: false,
+    detail: [[-.202, 1.004, -.14], [.202, 1.271, .18]],
     placard: { x: 1.1, z: 0.9 },
     cat: 'MASE ∞.01',
     title: 'The Last Line', date: 'A commit, c. 2031 CE',
@@ -89,11 +123,21 @@ function lastLine(hall) {
       'Nobody knows exactly when the last line of production software was written by hand. The transition was gradual: first the machines suggested words, then lines, then whole functions, then whole systems. Human-written code became rarer, then quaint, then historical.',
       'This commit, from a small open-source library, is the latest that researchers can attribute with confidence to an unassisted human. It is a one-character fix to a loop that ran one step too far, the oldest and most common bug in the museum. The engineer who wrote it found it, presumably, the way engineers always had: by staring at it late at night until it made sense.',
       'The museum invites you to add a line of your own. It will be kept on this machine, in your browser, the way the ancients kept everything: locally, and without a backup.',
+      'NOTE: The human galleries end here. To meet the engineers who inherited the work, take the lift halfway across the Glass Bridge.',
     ],
-    widget: (el, ctx) => {
-      el.innerHTML = '<h3>Leave a line</h3><input id="ll-in" maxlength="60" placeholder="your commit message" spellcheck="false" /><button id="ll-go">git commit</button><div class="fb" id="ll-log"></div>';
+    action: 'Leave a line', widget: (el, ctx) => {
+      el.innerHTML = `<p class="last-word">At 11:47 on a Friday night, someone deleted an equals sign. The loop stopped where it should.</p>
+        <div class="last-diff"><del>− for (i = 0; i &lt;= n; i++)</del><ins>+ for (i = 0; i &lt; n; i++)</ins></div>
+        <p>That was the last change we could trace to a human hand.</p>
+        <label for="ll-in">Leave a line of your own</label>
+        <input id="ll-in" maxlength="60" placeholder="your commit message" spellcheck="false" />
+        <button id="ll-go">git commit</button><div class="fb" id="ll-log" role="status"></div>`;
       const log = el.querySelector('#ll-log');
-      const show = () => { log.textContent = loadLines().map((v) => `${v.sha}  ${v.text}`).join('\n') || '(no visitor commits yet)'; };
+      const show = () => {
+        const entries = loadLines().map(v => `${v.sha}  ${v.text}`);
+        if (visitLines) entries.unshift('Kept for this visit only.');
+        log.textContent = entries.join('\n') || 'Saved only in this browser.';
+      };
       const commit = () => {
         const inp = el.querySelector('#ll-in');
         const t = inp.value.trim();
@@ -106,9 +150,8 @@ function lastLine(hall) {
         ctx.audio.play('success');
       };
       el.querySelector('#ll-go').addEventListener('click', commit);
-      el.querySelector('#ll-in').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') commit(); });
+      el.querySelector('#ll-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(); });
       show();
-      setTimeout(() => el.querySelector('#ll-in').focus(), 50);
     },
     update(t) { cursor.visible = (t % 1.06) < 0.53; },
   });
@@ -117,13 +160,13 @@ function lastLine(hall) {
 // The dedication circles overhead as a band of light, turning slowly.
 function dedication(hall) {
   const text = 'TO EVERY ENGINEER WHO STAYED LATE TO FIX IT  ·  THEY WROTE TWO CENTURIES OF SOFTWARE ONE CHARACTER AT A TIME, ARGUED ABOUT ALL OF IT, AND KEPT THE WORLD RUNNING ANYWAY  ·  ';
-  const tex = canvasTexture(4096, 160, (g, w, h) => {
+  // Match the circumference-to-height ratio and fit the full inscription in one turn.
+  const tex = canvasTexture(4096, 106, (g, w, h) => {
     g.fillStyle = '#ffe9c2';
-    g.font = `500 74px ${FONT.display}`;
-    g.letterSpacing = '10px';
+    g.font = `600 42px ${FONT.display}`;
+    g.letterSpacing = '2px';
     g.textBaseline = 'middle';
-    let x = 20;
-    while (x < w) { g.fillText(text, x, h / 2); x += g.measureText(text).width; }
+    g.fillText(text, 20, h / 2, w - 40);
   });
   const o = new THREE.Group();
   const band = new THREE.Mesh(
@@ -135,6 +178,8 @@ function dedication(hall) {
   for (const y of [5.72, 6.48]) put(o, new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.012, 6, 128), glow(0xf0d9a8, 2.2)), 0, y, 0, Math.PI / 2, 0, 0);
   hall.add({
     id: 'dedication', object: o, pos: [0, 0], wall: true, collide: false, placard: 'none',
+    // The lettering faces out from the suspended band, not into its hollow centre.
+    detail: [[-3.25, 5.7, 1.9], [3.25, 6.5, 3.82]], reach: 8,
     update(t) { band.rotation.y = t * 0.05; },
     cat: 'MASE ∞.02',
     title: 'Dedication', date: 'Inscribed at the founding of the museum, 2791 CE',
@@ -158,7 +203,7 @@ function corpus(hall) {
     g.letterSpacing = '0px';
     g.fillStyle = '#f7f1e6'; g.font = `500 76px ${FONT.display}`;
     let y = drawWrapped(g, 'The machines learned from them.', 80, 220, w - 160, 86);
-    g.fillStyle = 'rgba(236,228,214,0.92)'; g.font = `36px ${FONT.sans}`;
+    g.fillStyle = 'rgba(236,228,214,0.92)'; g.font = `36px ${FONT.display}`;
     y += 30;
     for (const p of [
       'The code-writing machines of the 2020s were not taught by rules. They were trained on what humans had already written: billions of lines in public archives, along with the commit messages, the answers on the oracles, the documentation, the bug reports and the arguments.',

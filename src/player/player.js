@@ -21,12 +21,34 @@ export class Player {
     this.stepAcc = 0;
     this.onStep = null;
     this.xr = false;
+    this.seated = null;
   }
 
-  place(x, z, yaw = 0) {
-    this.rig.position.set(x, 0, z);
+  place(x, z, yaw = 0, level = 0) {
+    this.rig.position.set(x, level, z);
     this.yaw = yaw; this.pitch = 0;
     this.applyLook();
+  }
+
+  sit(seat) {
+    if (this.seated) return;
+    const { x, y, z } = this.rig.position;
+    this.seated = { x, level: y, z, yaw: this.yaw, pitch: this.pitch };
+    this.vel.set(0, 0);
+    this.place(seat.x, seat.z, seat.yaw, seat.level);
+    this.look(0, -seat.pitch);
+    // Keep the tracked headset free to move relative to the seated pose.
+    if (this.xr) this.rig.position.y += 1.19 - this.camera.position.y;
+    else this.camera.position.y = 1.19;
+  }
+
+  stand() {
+    const pose = this.seated;
+    if (!pose) return;
+    this.seated = null;
+    this.place(pose.x, pose.z, pose.yaw, pose.level);
+    this.look(0, -pose.pitch);
+    if (!this.xr) this.camera.position.y = EYE_HEIGHT;
   }
 
   look(dx, dy) {
@@ -42,6 +64,10 @@ export class Player {
 
   // input: {x: strafe -1..1, z: forward -1..1}; heading: yaw to move relative to.
   update(dt, input, run = false, heading = this.yaw) {
+    if (this.seated) {
+      if (input.x || input.z) this.stand();
+      return;
+    }
     const speed = run ? 4.2 : 2.2;
     const sin = Math.sin(heading), cos = Math.cos(heading);
     // forward is -Z at yaw 0
@@ -57,7 +83,7 @@ export class Player {
     const v = this.vel.length();
     if (!this.xr) {
       this.bobPhase += dt * v * 2.6;
-      this.camera.position.y = EYE_HEIGHT + Math.sin(this.bobPhase * 2) * 0.018 * Math.min(1, v / 2);
+      this.camera.position.y = this.reduceMotion ? EYE_HEIGHT : EYE_HEIGHT + Math.sin(this.bobPhase * 2) * 0.009 * Math.min(1, v / 2);
     }
     this.stepAcc += v * dt;
     const stride = run ? 0.95 : 0.75;
@@ -68,9 +94,9 @@ export class Player {
     const p = this.rig.position;
     let x = p.x + dx, z = p.z + dz;
     const r = this.radius;
-    // colliders are oriented boxes (the station's walls run at 11 angles)
+    // Resolve both oriented walls and curved pedestal edges.
     for (let it = 0; it < 3; it++) {
-      for (const c of this.museum.colliders) {
+      for (const c of this.museum.solids(p.y)) {
         const out = pushCircle(c, x, z, r);
         if (out) { x = out[0]; z = out[1]; }
       }
