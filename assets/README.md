@@ -10,14 +10,18 @@ by Project Welai. The [OFL](glow-sans/LICENSE) covers both WOFF2 subsets in
 and station signs. See [development](../docs/development.md#rendering-the-station)
 to regenerate the subsets after editing the translations.
 
-The entrance and pause screen use `arrival.jpg`, a 2400 × 1800 frame from the museum’s
-own exterior camera over Mars. The camera is 103 m from the centre at azimuth 4.16,
-elevation 0.37 radians, zoom 0.906 and a vertical framing offset of 4.5%. The HTML overlay supplies the title and controls.
+`arrival.jpg` is a 2400 × 1800 frame of the live entrance with motion reduced,
+before the page applies its gradients and controls. The camera is 103 m from
+the centre at azimuth 5.73 and elevation 0.39 radians. The lens uses 0.825
+zoom and a vertical offset of 4.5%. The sky camera looks 1.06 radians to the
+side to place Mars behind the sails. When changing the hull or the framing
+in `src/arrival.js`, capture a new still for visitors waiting for WebGL to load.
 
-The guide previews in `views/` show the museum’s own 3D scenes. Twelve viewpoints
+The guide previews in `views/` show the museum’s own 3D scenes. Sixteen viewpoints
 come from `src/photo.js`. The terminal and commit graph are additional close-ups for
 the Tours tab. The Atrium wall display shares the larger orbit preview with the guide.
-Photos are rendered live.
+The family snapshot in Hall XII, `sunday.jpg`, is a close-up of the windowsill
+model. Visitors take their own photographs from the live scene.
 
 ## Previous artwork
 

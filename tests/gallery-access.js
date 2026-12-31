@@ -131,6 +131,29 @@ export function checkAccess(ctx = window.__museum) {
   checkRoofs(museum, errors);
   checkHull(museum, errors);
 
+  // Check both crossings as well as the room loops, including the seams.
+  for (const [x,z,u,v] of [[2,-10,2,-42],[-24,-42,28,-42]]) {
+    for (let i=0; i<=650; i++) {
+      const px=x+(u-x)*i/650, pz=z+(v-z)*i/650;
+      if (!museum.hallAt(px,pz,UPPER) || museum.solids(UPPER).some(b=>pushCircle(b,px,pz,.75))) {
+        errors.push('North passage blocked at '+[px,pz]);
+        break;
+      }
+    }
+  }
+  for (const hall of museum.halls.filter(h => h.wing)) {
+    const [x,z] = hall.entry;
+    const p = hall.toWorld(x,z);
+    if (museum.hallAt(p.x,p.z,UPPER) !== hall) errors.push('Invalid entrance for '+hall.id);
+    if (!views.some(v => v.hall === hall.id)) errors.push('Missing photo stop in '+hall.id);
+  }
+  const ids = new Set();
+  for (const ex of museum.exhibits) {
+    if (ids.has(ex.id)) errors.push('Duplicate exhibit ID '+ex.id);
+    ids.add(ex.id);
+    if (ex.hall.id === 'cost' && !ex.source?.[1]?.startsWith('https://')) errors.push('Missing history source for '+ex.id);
+  }
+
   // One through lift, with an uninterrupted walk down the axis from
   // the Atrium gate across both ends of the bridge to the Core.
   const { x, z } = bridgeLift;
@@ -216,8 +239,11 @@ export function checkAccess(ctx = window.__museum) {
 
   for (const hall of routes) {
     const unseen = new Set(museum.targets.filter(ex => ex.hall === hall));
-    let previous = hall.toWorld(0, hall.id === 'ai' ? 5.05 : 6.6, EYE_HEIGHT);
-    for (const [x, z] of hall.route) {
+    const start = hall.entry || [0, hall.id === 'ai' ? 5.05 : 6.6];
+    let previous = hall.toWorld(start[0], start[1], EYE_HEIGHT);
+    const route = hall.route.slice();
+    if (hall.spur) route.splice(6, 0, ...hall.spur, hall.spur[0]);
+    for (const [x, z] of route) {
       const next = hall.toWorld(x, z, EYE_HEIGHT);
       const steps = Math.ceil(next.distanceTo(previous) * 12);
       for (let i = 0; i <= steps; i++) {

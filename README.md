@@ -12,7 +12,7 @@ TODO: fix later
 ```
 
 MASE is a walkable 3D museum of how people wrote software and what inherited the
-craft. Its **11 halls and 135 artifacts** span Ada Lovelace’s *Note G*, the last
+craft. Its **14 halls and 161 artifacts** span Ada Lovelace’s *Note G*, the last
 human commit and an imagined future of machine engineering. Visit in a desktop
 browser or on a touch screen. WebXR support is experimental.
 
@@ -45,6 +45,16 @@ the machines have kept records of their own mistakes.
 *screen*. Change that last word to *drawer* and watch the brightest thread move.
 
 ![The Attention Loom with its three coloured threads and the controls for changing the sentence](docs/screenshots/attention-loom.jpg)
+
+**Take the blue line north.** In *The Lost Internet*, someone has been waiting
+twenty years for a reply. Open **Museum guide**, choose **Upper deck** and take
+the five-stop tour **Someone was here** to meet the people behind the software
+and see the spacecraft that never made it to Mars orbit.
+
+<p>
+  <img src="docs/screenshots/internet.jpg" width="49%" alt="The darkened web gallery under two thousand glowing browser windows">
+  <img src="docs/screenshots/orbiter.jpg" width="49%" alt="The Mars Climate Orbiter model suspended beside the south window">
+</p>
 
 For a longer visit, open **Museum guide** and choose **Tours**. The **Night shift, 2847**
 tour lets you earn three stamps for a ticket you can download.

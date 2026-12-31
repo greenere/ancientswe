@@ -6,6 +6,13 @@ The museum runs on desktop and touch screens. WebXR support is experimental. In 
 select **Enter VR** when the button appears. On phones and tablets the museum shows
 touch controls automatically.
 
+On the entrance and pause screens, drag the station to orbit it or tap to
+turn it a step. With the station focused, use the arrow keys to rotate and
+tilt. Tap the small crosshair below the station or press **0** to restore
+the original angle. Mars turns slowly at the entrance. It stands still
+while paused or with **Reduce motion** enabled. Resuming your visit
+returns you to the same spot and direction inside.
+
 If loading stalls, choose **Try lighter graphics** when it appears below the
 progress bar. The lighter mode keeps all the exhibits, tours and photo controls.
 
@@ -27,6 +34,13 @@ You can trace some of the objects back to their historical records.
   alongside the **GOTO** sign in Hall III.
 - The [2020 Scrum Guide](https://scrumguides.org/scrum-guide.html#daily-scrum)
   sets aside fifteen minutes for the Daily Scrum. The sculptor supplied the coffee.
+- Hall XII opens with [CERN’s account of the first website](https://home.cern/science/computing/the-birth-of-the-web/).
+  Its personal pages, forum posts and snapshots are fictional. They run locally.
+- In Hall XIII, [Katherine Johnson’s biography at NASA](https://www.nasa.gov/centers-and-facilities/langley/katherine-johnson-biography/)
+  and [the ImageNet paper](https://image-net.org/static_files/papers/imagenet_cvpr09.pdf#page=4) document two kinds of human verification.
+- Each object in Hall XIV links to its historical record under **Curator’s notes**,
+  including [NASA’s Mars Climate Orbiter lesson](https://llis.nasa.gov/lesson/641)
+  and the [Therac-25 investigation](https://escholarship.org/uc/item/5dr206s3).
 
 ## Language
 
@@ -99,6 +113,7 @@ piece of the story. Following it leaves the reader in ordinary gallery order.
 | Tour | What to follow |
 | --- | --- |
 | What we kept | Seven objects, three letters and a seat by the window overlooking Mars |
+| Someone was here | Five stops across the north galleries, from a personal homepage to the Mars Climate Orbiter |
 | A line by hand | A single line of code from a punched card to the final human commit |
 | Who could you ask? | A question passed from a pager to the museum’s first curator |
 | The last seat | A counting error that reaches the ferry terminal |
@@ -115,10 +130,12 @@ The guide marks halls visited during this session. Under **Controls**, you can h
 ## Taking a photo
 
 Press **P** while walking, sitting or examining an artifact. You can also use the camera button or
-choose **Museum guide** and open **Views**. Twelve interior viewpoints include the Mars Armillary,
+choose **Museum guide** and open **Views**. Fifteen interior viewpoints include the Mars Armillary,
 the Glass Bridge, the Attention Loom and the observation lounge. **The Machine Ages** frames
 both courier sails and the compiler orchard beneath the upper canopy. In the main galleries,
 try **A Forest of Languages**, **The Quiet Colleague** and **The Late Shift**.
+In the north galleries, look up at **A City of Windows** and **Threads of Copper**,
+then face Mars with **The Missing Orbiter**.
 
 Choose **The Orbital Archive** for a view of the whole station above Mars. You can also select
 the station portrait on the east wall of the Atrium. Drag or use the arrow keys to orbit the station. **Done** returns you to your original position and view.
@@ -160,20 +177,29 @@ The keypunch stool and workstation chair can also be reached from their artifact
 
 ![Four seats facing Mars and a small moon in the observation lounge](screenshots/mars-lounge.jpg)
 
-The guide's **Upper deck** tab opens Hall XI and its four chapters. Follow the coloured line
+The guide's **Upper deck** tab lists Halls XI–XIV. Start with Hall XI and its four chapters. Follow the coloured line
 clockwise from the Attention Loom. The later exhibits are speculative fiction, written as
 history from the perspective of the museum's curators in 2847.
 
 | Chapter | Years CE | Highlights |
 |---|---|---|
-| The Learning Machines | 1950–2025 | the perceptron, a mislabeled digit, the Attention Loom, a model card and an ancestral GPU |
+| The Learning Machines | 1950–2025 | the perceptron, a mislabeled digit, the Attention Loom, a model card, an ancestral GPU and a visitor declaration |
 | The Apprentices | 2025–2031 | the token tray, the missing test and the last human review of a pull request |
-| The Inheritance | 2031–2200 | an optical program, a manual override, the Great Rollback and the Right to Fork |
-| The Machine Ages | 2200–2847 | the Model Family Tree, Earth’s last data center, an interstellar patch, a compiler orchard, the first curator, a shared second and a ticket for two |
+| The Inheritance | 2031–2200 | an optical program, a manual override, the Great Rollback, the Right to Fork and a joke exchanged by weather stations |
+| The Machine Ages | 2200–2847 | the Model Family Tree, Earth’s last data center, an interstellar patch, a compiler orchard, the first curator, a shared second, a ticket for two, a retired display, an empty case and a very old program |
+
+At the north side of the promenade, take the blue line through the glass passage.
+Five more objects from Hall XI line the passage. It opens into **The Lost Internet**.
+Turn left for **The Invisible Workers** and right for **The Cost of Being Wrong**.
+The music fades out in Hall XIV. Follow the same light back to the lift.
+
+For a shorter visit choose **Someone was here** at the top of the upper deck directory.
+Image labelling is a local demonstration. Choices disappear when you leave the reader.
+The stop switch on the old program controls a replica in your current visit.
 
 ## The collection
 
-135 artifacts in fourteen spaces, including eleven numbered halls.
+161 artifacts in seventeen spaces, including fourteen numbered halls.
 
 | Hall | Title | Covers |
 |---|---|---|
@@ -182,15 +208,18 @@ history from the perspective of the museum's curators in 2847.
 | I | The Age of Cards & Iron | the mainframe console, Hollerith's 1890 census tabulator, punched cards, keypunch, core memory, patch panels, tape drives |
 | II | The Glowing Glass | teletype, a video terminal with a working shell, vi and Emacs, the Unix pipeline, floppies, man pages |
 | III | The Tongues | a rotating tree where you can trace the influences on 28 languages, a wall of fifteen, the semicolon, tabs versus spaces, null, regular expressions, GOTO considered harmful, `hello, world` |
-| IV | The Hunt | the first logged bug, the rubber duck (you can explain your bug to it), stack traces, Y2K, the Heisenbug, the off-by-one fence, a core dump |
-| V | The Branching Ages | a commit graph with four paths to follow, merge conflicts, `report_FINAL_v2`, `git push --force`, `git blame`, a detached HEAD, the stash |
+| IV | The Hunt | the first logged bug, the rubber duck (you can explain your bug to it), stack traces, a recursive staircase, Y2K, the Heisenbug, the off-by-one fence, a core dump |
+| V | The Branching Ages | a commit graph with four paths to follow, merge conflicts, `report_FINAL_v2`, `git push --force`, `git blame`, a detached HEAD, the stash, a growing dependency tree |
 | VI | The Trials | the Suite (one light per test, one red), code review and LGTM, the test pyramid, flaky tests, the build-status lava lamps, coverage gauges, red-green-refactor, the long build |
 | VII | Ceremonies of the Sprint | kanban, the stand-up circle, waterfall, the Agile Manifesto, planning poker, Gantt and burndown charts, the backlog, the conference call |
 | VIII | The Oracles | the bookshelf, the question-and-answer oracle, Ctrl+C / Ctrl+V, the unread manual, dial-up, the search box, the bus factor, conference lanyards, the unpaid maintainer |
 | IX | On Call | server racks, the pager, DNS, "no deploys on Friday", YAML, containers, dashboards, the nines, a patch panel of spaghetti |
 | X | Habitat of the Engineer | the cubicle, the whiteboard interview (try FizzBuzz), coffee, the hoodie, the sticker laptop, job titles, the ping-pong table, hackathon remains, the grid of faces |
 | — | The Last Line | the last hand-written commit, a dedication, and a laptop where you can leave a line of your own |
-| XI | After the Last Line | nineteen exhibits tracing the history of machine engineering through 2847 |
+| XI | After the Last Line | twenty-four exhibits tracing the history of machine engineering through 2847 |
+| XII | The Lost Internet | the first homepage, a site under construction, a forum, a missing page, a family photograph, a buddy list and the Wayback Machine |
+| XIII | The Invisible Workers | human computers, keypunch operators, software weavers, moderators, image annotators, translators and volunteer maintainers |
+| XIV | The Cost of Being Wrong | Mariner 1, Therac-25, Ariane 5 Flight 501, Knight Capital and Mars Climate Orbiter |
 
 Start in the Atrium with a greeting in five programming languages or use the numbered map
 on The Long Handover to visit a stop on the Ring. The Last Line laptop in the Core keeps

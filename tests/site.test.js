@@ -27,7 +27,7 @@ test('Pages release includes guide photographs, fonts and licenses without a bac
   assert.doesNotMatch(html, /data-guestbook|\.fly\.dev/);
   assert.match(html, /src="src\/start\.js"/);
   for (const entry of ['start.js', 'main.js', 'world/quality.js']) await access(join(dir, 'src', entry));
-  const images = [...views.map(view => view.id), ...buildTours([]).map(tour => tour.image)];
+  const images = [...views.map(view => view.id), ...buildTours([]).map(tour => tour.image), 'sunday'];
   for (const id of new Set(images)) await access(join(dir, 'assets/views', id + '.jpg'));
   const css = await readFile(join(dir, 'style.css'), 'utf8');
   const fonts = Array.from(css.matchAll(/url\((assets\/[^)]+\.woff2)\)/g), match => match[1]);

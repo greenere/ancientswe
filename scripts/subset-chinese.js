@@ -31,6 +31,6 @@ subset('Normal-Medium', 'medium', [
   ...Object.values(collection).map(entry => entry.title),
   ...chapters.map(chapter => words[chapter.title]),
   ...['Museum of Ancient Software Engineering', 'Controls', 'Museum guide', 'Could not open the museum',
-    'THE CORE', 'MARS OBSERVATION LOUNGE', 'THE GLASS WALK', 'Lift to the Glass Bridge', 'Lift to Hall XI']
+    'THE CORE', 'MARS OBSERVATION LOUNGE', 'THE GLASS WALK', 'Lift to the Glass Bridge', 'Lift to Hall XI', 'North galleries']
     .map(key => words[key]),
 ].join(''));

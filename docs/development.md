@@ -73,6 +73,9 @@ multi-material meshes first. See `src/world/merge.js`. Hall culling uses the
 doorways and the visitor's location. The upper deck sees the opaque roofs
 of the ten enclosed halls, so it skips their interior groups. Nearby exhibits
 animate within 30 metres. Opening the guide pauses the 3D view.
+The north galleries keep their shells in the exterior batch. Their contents
+are culled separately. The 2,048 browser windows in Hall XII share a texture
+and a single instanced draw. Their dimming follows the museum motion clock.
 Dynamic resolution can lower pixel density to 60% in slow frames. Three
 consecutive fast intervals allow another step up to the device limit. The reader
 and camera use the full display setting. Post-processing uses single-sample targets.
@@ -140,9 +143,14 @@ src/ticket.js         printable ticket shared by the display case and the reader
 src/exhibits/machine-ages.js   three working models from 2521 to 2816
 src/start.js          startup recovery and lighter graphics retry
 src/main.js           renderer, scene, game states, main loop, hall culling
+src/arrival.js        entrance and pause cameras, cached station and orbit controls
 src/photo.js          scenic viewpoints, camera controls and PNG capture
 src/world/landmarks.js  Mars Armillary and the Core light sculpture
 src/world/ceilings.js lower-deck roofs, lighting and ceiling details
+src/world/north.js    upper-deck corridors, rooms and ceiling installations
+src/exhibits/north-collection.js   models and placements for the north expansion
+src/exhibits/wing-activities.js    interactive reconstructions in the reader
+src/i18n/wing.js      paired catalogue records, activity labels and sources
 src/world/strips.js   anti-aliased lamps, glowing rings and deck inlays
 src/world/hull.js     gallery shells, solar sails and the orbital dial above Hall XI
 src/world/decks.js    bridge midpoint, Mars lounge, chapter dates and colours
@@ -181,6 +189,15 @@ check roofs from above, hull clearance, walking routes, lift and seat access, to
 (await import('/tests/gallery-access.js')).checkAccess()
 ```
 
+To exercise the mobile inspection textures, open a fresh local visit with
+`?quality=mobile`, enter the museum and run this check from the gallery floor.
+It opens every exhibit, switches languages during the visit and checks WebGL
+after each frame. It restores your location and language.
+
+```js
+await (await import('/tests/inspection.js')).checkReaders()
+```
+
 To check for flicker after changing lamps or bloom, run this browser test. It measures a
 moving light in a small offscreen render target without moving the visitor.
 
@@ -189,10 +206,18 @@ moving light in a small offscreen render target without moving the visitor.
 ```
 
 The exterior camera uses a stereographic projection for the sky. Check the rendered
-limb of Mars at four combinations of zoom and angle with the following command.
+limb of Mars at six combinations of zoom, angle and framing offset with the following command.
 
 ```js
 (await import('/tests/sky.js')).checkMars()
+```
+
+At the entrance, check that Mars rotates under a stationary camera and
+**Reduce motion** freezes it. Repeat on the pause screen to check that the
+planet stays still and the visitor keeps their original position.
+
+```js
+await (await import('/tests/sky.js')).checkStationPreview()
 ```
 
 To test walking, enable touch emulation before loading the museum. Hold
