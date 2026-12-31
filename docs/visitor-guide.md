@@ -45,7 +45,7 @@ Escape to close the list.
 
 | | Desktop | Touch | VR |
 |---|---|---|---|
-| Move | WASD or ↑ ↓ | left joystick | left thumbstick (in the direction you look) |
+| Move | WASD or ↑ ↓ | hold a letter on the WASD pad or drag on the left | left thumbstick (in the direction you look) |
 | Look | mouse (drag if capture is unavailable) · ← → · Page Up / Page Down | drag on the right side of the screen | turn your head · right stick snap-turns 30° |
 | Run | Shift | | |
 | Inspect an artifact or placard | E, Enter or click | tap **Examine** | point and pull the trigger |
@@ -61,6 +61,10 @@ Escape to close the list.
 | Reset view | 0 or click the percentage | tap the percentage | |
 | Mute / unmute everything | N or the speaker button | speaker button (top left) | |
 | Music on / off | B or the note button | note button (top left) | |
+
+On a phone, hold **W** to walk forward. Use **A** or **D** to step around
+the statue and **S** to back up. You can also drag diagonally with your
+left thumb while your right thumb turns the view. Lift your thumb to stop.
 
 Open **Museum guide** before entering or during a visit. Select a room on the floor plan,
 search by topic or browse **All artifacts**. Choosing an artifact takes you to a clear

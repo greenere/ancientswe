@@ -44,11 +44,14 @@ highlights before downsampling to keep halos stable as a lamp crosses pixel boun
   on the ceilings. Floors and ceilings read this through a second set of UVs
   in world x/z. Walls darken toward the deck and pick up nearby strips. This adds
   no draw calls and works in VR.
-- **Floor reflections.** On flat screens, `reflect.js` draws a mirrored view of
+- **Floor reflections.** On the desktop lower deck, `reflect.js` draws a mirrored view of
   the light strips at half resolution. The building contributes depth to hide
   strips behind walls. The decks sample a soft vertical blur of this image.
+  A stationary camera reuses it for up to 100 ms. A change of position,
+  orientation, zoom or render size refreshes it immediately.
 - **Curator light.** A single spotlight in `curator.js` fades up on the exhibit
-  you approach and casts its shadow.
+  you approach. It refreshes its shadow when it changes targets and less
+  often for stationary displays.
 - **Proximity glow.** Light pools and plinth rings brighten as you approach.
   Vertex attributes carry the exhibit position through static batching.
 - **Camera finish.** Bloom and tone mapping precede FXAA on lower-density
@@ -59,7 +62,9 @@ highlights before downsampling to keep halos stable as a lamp crosses pixel boun
 
 The renderer merges static meshes into a batch per material per hall, splitting
 multi-material meshes first. See `src/world/merge.js`. Hall culling uses the
-doorways and the visitor's location. Nearby exhibits animate within 30 metres.
+doorways and the visitor's location. The upper deck sees the opaque roofs
+of the ten enclosed halls, so it skips their interior groups. Nearby exhibits
+animate within 30 metres. Opening the guide pauses the 3D view.
 Dynamic resolution can lower pixel density to 60% in slow frames. Three
 consecutive fast intervals allow another step up to the device limit. The reader
 and camera use the full display setting. Post-processing uses single-sample targets.
@@ -181,6 +186,11 @@ limb of Mars at four combinations of zoom and angle with the following command.
 ```js
 (await import('/tests/sky.js')).checkMars()
 ```
+
+To test walking, enable touch emulation before loading the museum. Hold
+**W** on the pad, swipe with a second finger, then let go of both. Repeat
+after rotating the screen and after closing a reader. The graphics setting
+alone does not enable touch input.
 
 To check mobile memory, reload with `?quality=mobile`. Open several displays, switch
 language, then return to the hall. Only the currently inspected object should have

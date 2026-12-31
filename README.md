@@ -57,7 +57,7 @@ The guide accepts searches in either language.
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Walk and look | WASD and mouse | Left joystick and right-side drag |
+| Walk and look | WASD and mouse | Hold a letter on the left pad and swipe on the right |
 | Examine an artifact or take a seat | E or click | Tap the prompt |
 | Orbit and zoom while examining | Drag and scroll | Drag and pinch |
 | Open the guide | M | Tap the map |
