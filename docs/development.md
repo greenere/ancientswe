@@ -74,8 +74,11 @@ doorways and the visitor's location. The upper deck sees the opaque roofs
 of the ten enclosed halls, so it skips their interior groups. Nearby exhibits
 animate within 30 metres. Opening the guide pauses the 3D view.
 The north galleries keep their shells in the exterior batch. Their contents
-are culled separately. The 2,048 browser windows in Hall XII share a texture
+are culled separately. The 2,048 browser windows in N1 share a texture
 and a single instanced draw. Their dimming follows the museum motion clock.
+When the browser has idle time, the walk preloads canvas textures from
+the next one or two rooms and uses parallel compilation when available.
+Low quality skips this, and mobile caps the size of each upload.
 Dynamic resolution can lower pixel density to 60% in slow frames. Three
 consecutive fast intervals allow another step up to the device limit. The reader
 and camera use the full display setting. Post-processing uses single-sample targets.
@@ -182,6 +185,12 @@ vendor/three/         three.js and the addons used (VR button, room environment,
 
 ## Browser checks
 
+`npm run test:browser` runs the Chrome suite in its own temporary profile.
+Use `CHROME_PATH` for a custom executable. It checks both desktop and touch
+layouts, including all readers, Chinese title breaks and passport persistence.
+`npm run test:fonts` reads the shipped WOFF2 coverage with Python and
+`fonttools[woff]`. Set `PYTHON` to choose the interpreter.
+
 After moving an exhibit, open the local museum with `npm run dev` and run the following in the browser console to
 check roofs from above, hull clearance, walking routes, lift and seat access, tour stops, photo stops, artifact sightlines and camera orbits.
 
@@ -231,9 +240,12 @@ enlarged maps. Resizing a desktop browser window alone keeps desktop textures.
 
 ## Adding an artifact
 
-Keep the English record on the exhibit. Add the Simplified Chinese reading under
-the same ID in `src/i18n/collection.js`. Its first paragraph also appears on the
-holographic label. Put reusable labels and activity prompts in `src/i18n/words.js`.
+Keep English and Chinese readings together in `src/i18n/records/<hall>.js`.
+The two texts can have different paragraph breaks. Spread `english[id]` from
+`src/i18n/collection.js` into the physical exhibit. The first Chinese paragraph
+also appears on its label. North wing works use `entry` in `src/i18n/wing.js`.
+Use stable message IDs in `src/i18n/words.js` and pass changing values via
+`msg` and `present` in `src/i18n/activities.js`.
 Use `localizedTexture` for museum signs and `canvasTexture` for period material.
 Mark visitor text and program output with `translate="no"` if they appear outside
 a code or terminal block. Switch language with the activity running to check that

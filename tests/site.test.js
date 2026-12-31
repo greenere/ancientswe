@@ -49,3 +49,34 @@ test('night shift follows the three seals to the ticket desk', async () => {
   assert.deepEqual(tour.stops.map(s=>s.work.id), ids);
   await access('assets/views/'+tour.image+'.jpg');
 });
+
+test('a publication is pinned to a commit even with staged or untracked files',async t=>{
+  const { withRevision }=await import('../scripts/revision.js');
+  const { execFileSync }=await import('node:child_process');
+  const { writeFile,mkdir }=await import('node:fs/promises');
+  const repo=await mkdtemp(join(tmpdir(),'mase-revision-'));
+  t.after(()=>rm(repo,{recursive:true,force:true}));
+  const git=(...args)=>execFileSync('git',args,{cwd:repo,encoding:'utf8'}).trim();
+  git('init','-q');
+  for (const dir of ['assets','src','vendor']) {
+    await mkdir(join(repo,dir));
+    await writeFile(join(repo,dir,'old.js'),'old');
+  }
+  await writeFile(join(repo,'style.css'),'original');
+  await writeFile(join(repo,'index.html'),'<html lang="en"><head></head></html>');
+  git('add','.');
+  git('-c','user.name=Visitor','-c','user.email=local@example.invalid','commit','-qm','First');
+  const commit=git('rev-parse','HEAD');
+  await writeFile(join(repo,'style.css'),'edited');
+  git('add','style.css');
+  await writeFile(join(repo,'src','new.js'),'not ready');
+  await withRevision('HEAD',async(root,revision)=>{
+    const output=join(repo,'out');
+    await buildSite(output,{root,revision});
+    assert.equal(revision,commit);
+    assert.equal(await readFile(join(output,'style.css'),'utf8'),'original');
+    await assert.rejects(access(join(output,'src','new.js')));
+    assert.ok((await readFile(join(output,'index.html'),'utf8')).includes(commit));
+  },repo);
+  assert.equal(git('show',':style.css'),'edited');
+});

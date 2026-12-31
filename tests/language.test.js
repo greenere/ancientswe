@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collection } from '../src/i18n/collection.js';
 import { onLanguage, switchLanguage, record, tr } from '../src/i18n/locale.js';
-import { activityText } from '../src/i18n/activities.js';
+import { activityText, msg } from '../src/i18n/activities.js';
 import { words } from '../src/i18n/words.js';
 import { buildTours, related } from '../src/tours.js';
 import { views } from '../src/photo.js';
@@ -63,19 +63,34 @@ test('a change of language preserves the source record and live values', () => {
   const original = Object.freeze({ id: 'note-g', title: 'Note G' });
   const changes = [];
   const stop = onLanguage(() => changes.push(record(original).title));
-  const stamp = 'No ship lost. The blue sail carries the final receipt.  Relay stamp earned.';
+  const stamp = msg('stamp','No ship lost. The blue sail carries the final receipt.','Relay');
   switchLanguage();
   try {
     assert.equal(record(original).title, '注释 G');
     assert.equal(tr('Museum guide'), '博物馆导览');
     assert.equal(tr('TypeScript'), 'TypeScript');
     assert.match(activityText(stamp), /中继站/);
-    assert.equal(activityText('Stage 3 of 7'), '第 3 步，共 7 步');
+    assert.equal(activityText(msg('stage',3,7)), '第 3 步，共 7 步');
   } finally {
     stop();
     switchLanguage();
   }
   assert.deepEqual(changes, ['注释 G']);
   assert.equal(record(original), original);
-  assert.equal(activityText(stamp), stamp);
+  assert.equal(activityText(stamp), 'No ship lost. The blue sail carries the final receipt.  Relay stamp earned.');
+});
+
+test('each accession and interface message has a pair of readings',async()=>{
+  const {english}=await import('../src/i18n/collection.js');
+  const {messages}=await import('../src/i18n/words.js');
+  assert.deepEqual(Object.keys(english).sort(),Object.keys(collection).sort());
+  assert.equal(Object.keys(english).length,167);
+  for (const [id,ex] of Object.entries(english)) {
+    assert.ok(ex.title && ex.date && ex.short && ex.long?.every(line=>line.trim()),id);
+    assert.ok(collection[id].long?.length,id);
+  }
+  for(const [id,pair] of Object.entries(messages)) {
+    assert.ok(pair.length===2 && pair.every(label=>typeof label==='string' && label.trim()),id);
+    assert.equal(words[pair[0]],pair[1],id);
+  }
 });

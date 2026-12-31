@@ -15,18 +15,24 @@ export function page(html, enabled = bookEnabled, apiOrigin = '') {
 
 // Only browser code, display assets and their licenses belong in a release.
 // The caller always builds into an empty directory, never on top of an old site.
-export async function buildSite(dir, { guestbook = false, apiOrigin = '' } = {}) {
+export async function buildSite(dir, { guestbook = false, apiOrigin = '', root = '.', revision } = {}) {
   await mkdir(dir, { recursive: true });
   for (const path of siteFiles) {
+    const source = join(root,path);
     const dest = join(dir, path);
     if (path === 'index.html') {
-      await writeFile(dest, page(await readFile(path, 'utf8'), guestbook, apiOrigin));
+      let html = page(await readFile(source, 'utf8'), guestbook, apiOrigin);
+      if (revision) {
+        if (!/^[a-f0-9]{40,64}$/.test(revision)) throw Error('Expected a full Git revision');
+        html=html.replace('<head>', '<head>\n  <meta name="source-revision" content="'+revision+'">');
+      }
+      await writeFile(dest, html);
     } else {
-      await cp(path, dest, {
+      await cp(source, dest, {
         recursive: true,
         filter: async src => {
           const name = basename(src);
-          if (name.startsWith('.') || src === join('assets', 'orbit.jpg')) return false;
+          if (name.startsWith('.') || src === join(root, 'assets', 'orbit.jpg')) return false;
           const stat = await lstat(src);
           return stat.isDirectory() || (stat.isFile() && (/\.(js|css|jpg|png|svg|woff2)$/.test(name)
             || name === 'LICENSE' || name === 'Chakra-Petch-OFL.txt'));

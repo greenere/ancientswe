@@ -18,8 +18,8 @@ test('the north tour covers the three rooms and leaves the first visit intact', 
 
 test('new records pair both languages and an activity with its translated button', () => {
   const exhibits = Object.values(works);
-  assert.equal(exhibits.length, 26);
-  assert.equal(exhibits.filter(ex => ex.action).length, 15);
+  assert.equal(exhibits.length, 32);
+  assert.equal(exhibits.filter(ex => ex.action).length, 20);
   for (const ex of exhibits) {
     const zh = collection[ex.id];
     assert.equal(zh.long.length, ex.long.length, ex.id);

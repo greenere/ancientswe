@@ -34,11 +34,11 @@ You can trace some of the objects back to their historical records.
   alongside the **GOTO** sign in Hall III.
 - The [2020 Scrum Guide](https://scrumguides.org/scrum-guide.html#daily-scrum)
   sets aside fifteen minutes for the Daily Scrum. The sculptor supplied the coffee.
-- Hall XII opens with [CERN’s account of the first website](https://home.cern/science/computing/the-birth-of-the-web/).
+- Hall N1 opens with [CERN’s account of the first website](https://home.cern/science/computing/the-birth-of-the-web/).
   Its personal pages, forum posts and snapshots are fictional. They run locally.
-- In Hall XIII, [Katherine Johnson’s biography at NASA](https://www.nasa.gov/centers-and-facilities/langley/katherine-johnson-biography/)
+- In Hall N2, [Katherine Johnson’s biography at NASA](https://www.nasa.gov/centers-and-facilities/langley/katherine-johnson-biography/)
   and [the ImageNet paper](https://image-net.org/static_files/papers/imagenet_cvpr09.pdf#page=4) document two kinds of human verification.
-- Each object in Hall XIV links to its historical record under **Curator’s notes**,
+- Each object in Hall N3 links to its historical record under **Curator’s notes**,
   including [NASA’s Mars Climate Orbiter lesson](https://llis.nasa.gov/lesson/641)
   and the [Therac-25 investigation](https://escholarship.org/uc/item/5dr206s3).
 
@@ -127,6 +127,20 @@ back to the first unfinished job.
 The guide marks halls visited during this session. Under **Controls**, you can hide the minimap and reduce motion
 (head bob, dust, lift rides, automatic exhibit motion and interface transitions).
 
+## Your passport
+
+Open **Museum guide**, then **Passport**. Each gallery leaves its own seal.
+Use the bookmark at the top of a reader to save an artifact. **All artifacts**
+marks objects you have already opened. The passport also records the days you
+visited, completed tours and where you took photos. Download a PNG ticket to
+keep a copy of your visit.
+
+The next time you open the museum in this browser, you can continue from your
+last walking position or start in the Atrium. If you were seated, you return to
+the spot where you stood before sitting down. **Clear passport** removes these
+records after confirmation. It leaves your night shift and Core messages alone.
+When local storage is unavailable, the passport lasts for the current session.
+
 ## Taking a photo
 
 Press **P** while walking, sitting or examining an artifact. You can also use the camera button or
@@ -177,7 +191,7 @@ The keypunch stool and workstation chair can also be reached from their artifact
 
 ![Four seats facing Mars and a small moon in the observation lounge](screenshots/mars-lounge.jpg)
 
-The guide's **Upper deck** tab lists Halls XI–XIV. Start with Hall XI and its four chapters. Follow the coloured line
+The guide's **Upper deck** tab lists Hall XI and the three rooms of **What We Inherited**. Start with Hall XI and its four chapters. Follow the coloured line
 clockwise from the Attention Loom. The later exhibits are speculative fiction, written as
 history from the perspective of the museum's curators in 2847.
 
@@ -188,10 +202,13 @@ history from the perspective of the museum's curators in 2847.
 | The Inheritance | 2031–2200 | an optical program, a manual override, the Great Rollback, the Right to Fork and a joke exchanged by weather stations |
 | The Machine Ages | 2200–2847 | the Model Family Tree, Earth’s last data center, an interstellar patch, a compiler orchard, the first curator, a shared second, a ticket for two, a retired display, an empty case and a very old program |
 
+### What We Inherited
+
 At the north side of the promenade, take the blue line through the glass passage.
+The curators of 2847 look back at the language, labour and judgement that shaped their world.
 Five more objects from Hall XI line the passage. It opens into **The Lost Internet**.
 Turn left for **The Invisible Workers** and right for **The Cost of Being Wrong**.
-The music fades out in Hall XIV. Follow the same light back to the lift.
+The music fades out in Hall N3. Follow the same light back to the lift.
 
 For a shorter visit choose **Someone was here** at the top of the upper deck directory.
 Image labelling is a local demonstration. Choices disappear when you leave the reader.
@@ -199,7 +216,7 @@ The stop switch on the old program controls a replica in your current visit.
 
 ## The collection
 
-161 artifacts in seventeen spaces, including fourteen numbered halls.
+167 artifacts in seventeen spaces, including fourteen numbered halls.
 
 | Hall | Title | Covers |
 |---|---|---|
@@ -212,14 +229,14 @@ The stop switch on the old program controls a replica in your current visit.
 | V | The Branching Ages | a commit graph with four paths to follow, merge conflicts, `report_FINAL_v2`, `git push --force`, `git blame`, a detached HEAD, the stash, a growing dependency tree |
 | VI | The Trials | the Suite (one light per test, one red), code review and LGTM, the test pyramid, flaky tests, the build-status lava lamps, coverage gauges, red-green-refactor, the long build |
 | VII | Ceremonies of the Sprint | kanban, the stand-up circle, waterfall, the Agile Manifesto, planning poker, Gantt and burndown charts, the backlog, the conference call |
-| VIII | The Oracles | the bookshelf, the question-and-answer oracle, Ctrl+C / Ctrl+V, the unread manual, dial-up, the search box, the bus factor, conference lanyards, the unpaid maintainer |
-| IX | On Call | server racks, the pager, DNS, "no deploys on Friday", YAML, containers, dashboards, the nines, a patch panel of spaghetti |
+| VIII | The Oracles | the bookshelf, the question-and-answer oracle, Ctrl+C / Ctrl+V, the unread manual, dial-up, the search box, the bus factor, conference lanyards, the unpaid maintainer, the SQL lending catalogue |
+| IX | On Call | server racks, the pager, DNS, "no deploys on Friday", YAML, containers, dashboards, the nines, a patch panel of spaghetti, the password under the keyboard |
 | X | Habitat of the Engineer | the cubicle, the whiteboard interview (try FizzBuzz), coffee, the hoodie, the sticker laptop, job titles, the ping-pong table, hackathon remains, the grid of faces |
 | — | The Last Line | the last hand-written commit, a dedication, and a laptop where you can leave a line of your own |
 | XI | After the Last Line | twenty-four exhibits tracing the history of machine engineering through 2847 |
-| XII | The Lost Internet | the first homepage, a site under construction, a forum, a missing page, a family photograph, a buddy list and the Wayback Machine |
-| XIII | The Invisible Workers | human computers, keypunch operators, software weavers, moderators, image annotators, translators and volunteer maintainers |
-| XIV | The Cost of Being Wrong | Mariner 1, Therac-25, Ariane 5 Flight 501, Knight Capital and Mars Climate Orbiter |
+| N1 | The Lost Internet | the first homepage, a site under construction, a forum, a missing page, a family photograph, a buddy list, the Wayback Machine, the cookie banner and the unsubscribe button |
+| N2 | The Invisible Workers | human computers, keypunch operators, software weavers, moderators, image annotators, translators, volunteer maintainers, the XZ incident and a screen reader |
+| N3 | The Cost of Being Wrong | Mariner 1, Therac-25, Ariane 5 Flight 501, Knight Capital and Mars Climate Orbiter |
 
 Start in the Atrium with a greeting in five programming languages or use the numbered map
 on The Long Handover to visit a stop on the Ring. The Last Line laptop in the Core keeps

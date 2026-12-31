@@ -30,9 +30,12 @@ homepage stays separate.
 
 1. Use Git and the GitHub CLI. Check `gh auth status` or sign in with `gh auth login`.
    The account must be able to push to `greenere/mase`.
-2. Review your local changes and run `npm run deploy`. The release includes edits
-   in the working directory, even if you have not committed them. It leaves the
-   source branch and its index alone.
+2. Commit the release, then run `npm run deploy`. The default source is the
+   commit at `HEAD`. Staged, unstaged and untracked files stay local. To check
+   the build without publishing, run `npm run deploy -- --dry-run`. Pin an
+   earlier commit with `npm run deploy -- --ref=<sha>`. The script records
+   the source SHA in the page's `source-revision` meta tag and Pages commit.
+   With `--with-api`, the Fly build uses the same snapshot.
 3. Check [Pages builds](https://github.com/greenere/mase/actions) after the push.
    GitHub publishes asynchronously. An unchanged build skips the push.
 

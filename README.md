@@ -12,7 +12,7 @@ TODO: fix later
 ```
 
 MASE is a walkable 3D museum of how people wrote software and what inherited the
-craft. Its **14 halls and 161 artifacts** span Ada Lovelace’s *Note G*, the last
+craft. Its **14 halls and 167 artifacts** span Ada Lovelace’s *Note G*, the last
 human commit and an imagined future of machine engineering. Visit in a desktop
 browser or on a touch screen. WebXR support is experimental.
 
@@ -46,10 +46,12 @@ the machines have kept records of their own mistakes.
 
 ![The Attention Loom with its three coloured threads and the controls for changing the sentence](docs/screenshots/attention-loom.jpg)
 
-**Take the blue line north.** In *The Lost Internet*, someone has been waiting
+**Take the blue line north to What We Inherited.** In *The Lost Internet*, someone has been waiting
 twenty years for a reply. Open **Museum guide**, choose **Upper deck** and take
 the five-stop tour **Someone was here** to meet the people behind the software
-and see the spacecraft that never made it to Mars orbit.
+and see the spacecraft that never made it to Mars orbit. Look for a globe of
+browser windows in N1, a shared workbench in N2 and five dates in the floor of N3.
+In N2, compare the volunteer maintainer’s spare key with the two XZ release boxes.
 
 <p>
   <img src="docs/screenshots/internet.jpg" width="49%" alt="The darkened web gallery under two thousand glowing browser windows">
@@ -76,8 +78,11 @@ The guide accepts searches in either language.
 
 The [visitor guide](docs/visitor-guide.md) covers VR controls, reduced motion,
 [photo mode](docs/visitor-guide.md#taking-a-photo) and the [full collection](docs/visitor-guide.md#the-collection).
-Photos and tickets are generated in your browser. Your stamps and the line you
-leave in the Core stay in local browser storage.
+Open **Museum guide · Passport** to find saved objects, gallery stamps, completed
+tours and photo stops, or download a souvenir ticket. The entrance offers a return
+to your last position. You can clear the passport in the guide. Photos and tickets
+are generated in your browser. The passport stores visit dates, your last position and IDs locally,
+alongside separate records for the night shift and the line you leave in the Core.
 
 ## Run locally
 
@@ -95,7 +100,7 @@ installation, database or build step.
 | --- | --- |
 | `npm ci` followed by `npm test` | Install the optional server dependencies and run the tests |
 | `npm run build` | Generate a static site in `dist/` |
-| `npm run deploy` | Publish the current frontend to [greenere/mase](https://github.com/greenere/mase) with repository write access |
+| `npm run deploy` | Publish the frontend from the current Git commit to [greenere/mase](https://github.com/greenere/mase) with repository write access |
 
 See [how the station works](docs/development.md), [add an artifact](docs/development.md#adding-an-artifact)
 or read the [deployment guide](DEPLOYMENT.md). The GitHub Pages edition leaves
