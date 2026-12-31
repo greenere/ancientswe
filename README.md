@@ -94,5 +94,6 @@ the shared guestbook off by default.
 ## Credits
 
 Created by [Greenere](https://github.com/greenere). All screenshots were captured
-in the museum. MASE is licensed under MIT. [Three.js](vendor/three/LICENSE) is
-distributed under MIT and [Chakra Petch](assets/Chakra-Petch-OFL.txt) under the SIL Open Font License.
+in the museum. MASE and [Three.js](vendor/three/LICENSE) use the MIT license.
+[Chakra Petch](assets/Chakra-Petch-OFL.txt) and [Glow Sans SC](assets/glow-sans/LICENSE)
+use the SIL Open Font License.

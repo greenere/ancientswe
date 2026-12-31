@@ -18,7 +18,7 @@ test('the static entry only opts into the book when enabled', async () => {
   assert.deepEqual(siteFiles,['index.html','style.css','src','assets','vendor']);
 });
 
-test('Pages release includes all guide photographs and no backend', async t => {
+test('Pages release includes guide photographs, fonts and licenses without a backend', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'mase-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await buildSite(dir);
@@ -31,7 +31,8 @@ test('Pages release includes all guide photographs and no backend', async t => {
   for (const id of new Set(images)) await access(join(dir, 'assets/views', id + '.jpg'));
   const css = await readFile(join(dir, 'style.css'), 'utf8');
   const fonts = Array.from(css.matchAll(/url\((assets\/[^)]+\.woff2)\)/g), match => match[1]);
-  assert.ok(fonts.length > 0);
+  assert.ok(fonts.includes('assets/glow-sans/regular.woff2'));
+  assert.ok(fonts.includes('assets/glow-sans/medium.woff2'));
   for (const font of fonts) {
     const data = await readFile(join(dir, font));
     assert.equal(data.toString('ascii', 0, 4), 'wOF2', font);
@@ -39,6 +40,7 @@ test('Pages release includes all guide photographs and no backend', async t => {
   await access(join(dir, 'assets/arrival.jpg'));
   await access(join(dir, 'vendor/three/LICENSE'));
   await access(join(dir, 'assets/Chakra-Petch-OFL.txt'));
+  await access(join(dir, 'assets/glow-sans/LICENSE'));
 });
 
 test('night shift follows the three seals to the ticket desk', async () => {

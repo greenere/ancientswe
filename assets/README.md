@@ -4,6 +4,12 @@
 and 700 weights and 400 italic of Chakra Petch from @fontsource/chakra-petch 6.0.1,
 bundled under the [SIL Open Font License](Chakra-Petch-OFL.txt).
 
+The Chinese edition uses [Glow Sans SC v0.93](https://github.com/welai/glow-sans/releases/tag/v0.93)
+by Project Welai. The [OFL](glow-sans/LICENSE) covers both WOFF2 subsets in
+`glow-sans/`. Normal Regular sets the body text and Normal Medium sets headings
+and station signs. See [development](../docs/development.md#rendering-the-station)
+to regenerate the subsets after editing the translations.
+
 The entrance and pause screen use `arrival.jpg`, a 2400 × 1800 frame from the museum’s
 own exterior camera over Mars. The camera is 103 m from the centre at azimuth 4.16,
 elevation 0.37 radians, zoom 0.906 and a vertical framing offset of 4.5%. The HTML overlay supplies the title and controls.

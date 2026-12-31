@@ -22,10 +22,18 @@ The browser loads Three.js r188 from `vendor/three/` through the import map in
 It draws marble, wood, punched cards, CRT screens and placards on canvases. The
 entrance and guide use [photographs from the same scene](../assets/README.md).
 
-**Typography.** The interface, maps, tickets and station signs share the locally
-bundled Chakra Petch family through `--museum`. The renderer waits for four font
-weights before painting the canvases. Historical artifacts keep their period
-lettering and code uses a fixed-width face.
+**Typography.** The interface, maps, tickets and station signs share Chakra Petch
+for Latin text and numbers. In Chinese, `--museum` adds Glow Sans SC Normal Regular
+for body text and `--museum-title` uses Normal Medium for headings. The Chinese fonts
+load on demand. Localized canvases repaint when the fonts arrive. Historical
+artifacts keep their period lettering and code uses a fixed-width face.
+
+The repository includes both Chinese web fonts. To add characters after editing
+the Chinese copy, install `pyftsubset` with `pip install "fonttools[woff]"`.
+Extract `GlowSansSC-Normal-Regular.otf` and `GlowSansSC-Normal-Medium.otf` from the
+[Normal v0.93 archive](https://github.com/welai/glow-sans/releases/tag/v0.93)
+into one folder. From the project root, run
+`node scripts/subset-chinese.js /path/to/extracted-fonts`.
 
 **Space.** The GPU paints Mars once on an equirectangular texture, including
 craters, ice caps, a canyon and settlement lights. The sky follows the camera

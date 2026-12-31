@@ -32,6 +32,21 @@ test('every Chinese reading has a label, source and readable paragraphs', () => 
   }
 });
 
+test('welcome and directory wall headings match the Chinese exhibit records', () => {
+  assert.equal(collection.welcome.title, '合成时代以前');
+  assert.equal(words['BEFORE THE SYNTHESIS'], collection.welcome.title);
+  assert.equal(words['VISITOR GUIDE'], collection.directory.title);
+});
+
+test('the last seat tour keeps the repair branch and the night porter in context', () => {
+  const exhibits = Object.keys(collection).map(id => ({ id }));
+  const tour = buildTours(exhibits).find(t => t.title === 'The last seat');
+  const clue = id => words[tour.stops.find(stop => stop.work.id === id).note];
+  assert.match(clue('commit-graph'), /紧急修复分支/);
+  assert.match(clue('legacy-human'), /夜班门卫/);
+  assert.match(collection['legacy-human'].long[0], /夜班门卫/);
+});
+
 test('every tour stop, chapter and camera view has a Chinese entry', () => {
   const exhibits = Object.keys(collection).map(id => ({ id }));
   for (const route of buildTours(exhibits)) {
