@@ -9,8 +9,10 @@ import { galleryCeiling, ringCeiling, haloCeiling, roof } from './ceilings.js';
 import { UPPER, CORE_RADIUS, RING_INNER, bridgeLift } from './decks.js';
 import { M, TEX, glow, neon } from './materials.js';
 import { put, box, plane, label, lightPool, lightBeam, contactShadow, cyl } from './props.js';
-import { canvasTexture, holoPlacardTexture, FONT, drawWrapped, wrapLines, curtainTexture } from './textures.js';
+import { hallNumber, hallText, t, tr } from '../i18n/locale.js';
+import { canvasTexture, localizedTexture, holoPlacardTexture, FONT, drawWrapped, wrapLines, curtainTexture } from './textures.js';
 import { furnish, galleryFloor, readingBench, walkingLoop } from './galleries.js';
+import { periodRooms } from './period-rooms.js';
 import { mountIntroduction } from './introductions.js';
 import { mergeStatic } from './merge.js';
 import { bakeStation, wallShade } from './bake.js';
@@ -200,6 +202,12 @@ export class Museum {
   batch() {
     const skip = new Set();
     for (const ex of this.exhibits) {
+      // Keep each removable cover as its own batch so its rails never cut
+      // across the contents while the reader or viewfinder is open.
+      if (ex.caseCover) {
+        mergeStatic(ex.caseCover, () => false);
+        skip.add(ex.caseCover);
+      }
       if ((ex.update || ex.widget) && ex.merge !== true) skip.add(ex.model);
       for (const o of ex.keep || []) skip.add(o);
     }
@@ -276,29 +284,30 @@ export class Hall {
     const accent = this.accent || '#7fe3ff';
     const glowA = neon(accent, .57);
     // Hall title as light on the back wall.
-    const title = canvasTexture(2048, 400, (c, w) => {
+    const title = localizedTexture(2048, 400, (c, w) => {
       c.textAlign = 'center';
       c.fillStyle = accent;
       c.font = `500 60px ${FONT.display}`;
       c.letterSpacing = '22px';
-      c.fillText(`HALL ${this.roman}`, w / 2, 88);
+      c.fillText(hallNumber(this.roman).toUpperCase(), w / 2, 88);
       c.letterSpacing = '4px';
       c.fillStyle = '#f2f7fa';
       c.font = `500 146px ${FONT.display}`;
-      c.fillText(this.title, w / 2, 248, 1720);
+      c.fillText(hallText(this).title, w / 2, 248, 1720);
       c.letterSpacing = '3px';
       c.font = `400 50px ${FONT.display}`;
       c.fillStyle = 'rgba(190,214,226,0.85)';
-      c.fillText(this.subtitle, w / 2, 350, w - 60);
+      c.fillText(hallText(this).subtitle, w / 2, 350, w - 60);
     });
     const tm = new THREE.MeshBasicMaterial({ map: title, transparent: true, depthWrite: false, color: new THREE.Color(1, .98, .95) });
     // Retract distant lettering with the placards when the reader frames
     // a transparent sculpture against this wall.
-    put(this.labels, plane(7.55, 1.78, tm), 0, 4.67, R.back + 0.65);
-    put(this.labels, strip(6.25, .02, glowA), 0, 3.58, R.back + 0.65);
+    const highTitle = this.id === 'tongues';
+    put(this.labels, plane(7.55, highTitle ? 1.55 : 1.78, tm), 0, highTitle ? 5.02 : 4.67, R.back + 0.65);
+    put(this.labels, strip(6.25, .02, glowA), 0, highTitle ? 4.1 : 3.58, R.back + 0.65);
 
     // A ring of light set into the ceiling.
-    const H = R.h - 0.02, lm = glow(0xfff4e4, .88);
+    const H = R.h - 0.02, lm = glow(0xfff4e4, periodRooms[this.id] ? .25 : .88);
     const [x0, x1, z0, z1] = [-6.2, 6.2, -7.4, 2.2];
     put(g, strip(x1 - x0, .05, lm), 0, H, z0);
     put(g, strip(x1 - x0, .05, lm), 0, H, z1);
@@ -307,17 +316,17 @@ export class Hall {
 
     // A line in light high on the right-hand wall, above the exhibits.
     if (this.quote) {
-      const [text, who] = this.quote;
-      const qt = canvasTexture(2560, 640, (c, w, h) => {
+      const qt = localizedTexture(2560, 640, (c, w, h) => {
+        const [text, who] = t(this.quote, this.quoteZh);
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.font = `300 74px ${FONT.display}`;
+        c.font = `400 82px ${FONT.display}`;
         const lines = wrapLines(c, `“${text}”`, w - 260);
         const lh = 96, top = h / 2 - ((lines.length - 1) * lh) / 2 - 40;
         c.fillStyle = '#e6edf2';
         lines.forEach((l, i) => c.fillText(l, w / 2, top + i * lh));
         const y = top + (lines.length - 1) * lh + 104;
         c.fillStyle = accent; c.fillRect(w / 2 - 60, y - 34, 120, 3);
-        c.font = `500 36px ${FONT.display}`; c.letterSpacing = '8px';
+        c.font = `500 42px ${FONT.display}`; c.letterSpacing = '6px';
         c.fillText(who.toUpperCase(), w / 2, y + 12);
       });
       const qm = new THREE.MeshBasicMaterial({ map: qt, transparent: true, depthWrite: false, color: new THREE.Color(0.82, 0.82, 0.82) });
@@ -364,6 +373,14 @@ export class Hall {
     const lb = new THREE.Box3().setFromObject(obj);
     const size = lb.getSize(new THREE.Vector3());
     const ctr = lb.getCenter(new THREE.Vector3());
+    const caseCover = !def.keepCase && obj.getObjectByName('case-cover');
+    let detail = def.detail;
+    if (caseCover && !detail) {
+      // Measure before placement and batching, in the same frame as localBox.
+      const contents = new THREE.Box3().setFromObject(obj.getObjectByName('case-contents'));
+      contents.expandByScalar(.05);
+      detail = [contents.min.toArray(), contents.max.toArray()];
+    }
     const holder = new THREE.Group();
     holder.add(obj);
     const [x, z] = def.pos;
@@ -374,13 +391,17 @@ export class Hall {
     const wc = holder.localToWorld(ctr.clone()); // where this exhibit's light gathers
     // glow materials flagged with userData.aura (plinth strips, capsule rings) wake with the rest
     obj.traverse((o) => {
-      const a = o.isMesh && !Array.isArray(o.material) ? o.material.userData.aura : undefined;
+      if (!o.isMesh || Array.isArray(o.material)) return;
+      const m = o.material;
+      const lamp = m.userData.reflectStrip !== undefined || (m.isMeshBasicMaterial && !m.map && !m.transparent);
+      const a = m.userData.aura ?? (lamp ? def.idleGlow : undefined);
       if (a !== undefined && !o.geometry.attributes.aCenter) aura(o, wc, a);
     });
 
     if (!def.sign) this.count++;
     const ex = {
       ...def,
+      caseCover, detail,
       chapter: this.chapter,
       hall: this,
       object: holder,
@@ -398,7 +419,7 @@ export class Hall {
 
     // Holographic caption
     if (def.placard !== 'none') {
-      const tex = holoPlacardTexture({ title: def.title, date: def.date, short: def.short, cat: ex.cat, accent });
+      const tex = holoPlacardTexture(ex);
       const mat = new THREE.MeshBasicMaterial({ map: tex });
       const p = typeof def.placard === 'object' ? def.placard : {};
       const wallMount = def.wall || p.wall;
@@ -494,6 +515,16 @@ function auraMat(base, idle) {
   let m = auraCache.get(key);
   if (!m) {
     m = base.clone();
+    // Ribbons carry light in vertex colours. Preserve pixel-width filtering
+    // and give every point on one sculpture the same proximity response.
+    if (base.userData.reflectStrip !== undefined) {
+      m.onBeforeRender = renderer => renderer.getCurrentViewport(m.uniforms.viewport.value);
+      m.uniforms.uEye = AURA.eye;
+      m.vertexShader = 'attribute vec2 aCenter; uniform vec3 uEye;\n' + m.vertexShader.replace(
+        'radiance = color;', `radiance = color * mix(1.0, ${idle.toFixed(3)}, smoothstep(${AURA.near.toFixed(2)}, ${AURA.far.toFixed(2)}, distance(aCenter, uEye.xz)));`);
+      auraCache.set(key, m);
+      return m;
+    }
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uEye = AURA.eye;
       sh.vertexShader = 'attribute vec2 aCenter;\nuniform vec3 uEye;\nvarying float vAura;\n' + sh.vertexShader.replace(
@@ -542,6 +573,9 @@ export function buildArchitecture(museum) {
       color: new THREE.Color(0x3e434c).lerp(new THREE.Color(h.accent), 0.08), roughness: 0.5, metalness: 0.2,
     });
     h.glowMat = neon(h.accent, .6);
+    if (h.id === 'glass') h.wallMat.color.set(0x102420);
+    if (h.id === 'ceremonies') h.wallMat.color.set(0x4d3536);
+    if (h.id === 'habitat') h.wallMat.color.set(0x6b5141);
     wallShade(h.wallMat, { spill: new THREE.Color(h.accent), cove: PLAN.room.h - 0.28 });
   }
   wallShade(M.hull);
@@ -672,7 +706,7 @@ function buildRoom(museum, h) {
   walkingLoop(h, [[0, 1.65], [-1.85, 1.65], [-x, .8], [-x, back + .85], [-1.85, back]]);
   museum.poly(h.polys[0], M.hullDark, R.h, false);
   roof(museum, h.polys[0], R.h, [], neon(h.accent, .74));
-  galleryCeiling(h, R.h);
+  if (!periodRooms[h.id]) galleryCeiling(h, R.h);
 }
 
 // ---- docking passages ----------------------------------------------------------------
@@ -848,7 +882,7 @@ function buildCore(museum, hall) {
   const gf = frameOf(museum, hall.group);
   const gold = neon('#f2c46d', 0.8);
   // The open landing between the two tubes is also the through route to the Core.
-  put(gf,label('THE CORE', 3.72,.74,{w:1280,h:240,font:FONT.display,size:164,letterSpacing:12,color:'#ffdb9e'}),0,4.64,z1+.19);
+  put(gf,label('THE CORE', 3.72,.74,{localized:true,w:1280,h:240,font:FONT.display,size:164,letterSpacing:12,color:'#ffdb9e'}),0,4.64,z1+.19);
   const gap = 2.2;
   for (const [a,b] of [[z0,bridgeLift.z-gap],[bridgeLift.z+gap,z1]]) {
     dockTube(museum, gf, W, B, a, b, { trim: gold, ring: neon('#f2c46d', .9), glassSides: true, ribs: 1 });
@@ -915,17 +949,17 @@ const TIMELINE = [
 function buildTimeline(museum) {
   // one atlas for all twenty plates, so they draw as a single batch
   const cw = 768, chh = 256, cols = 4, rows = 5;
-  const atlas = canvasTexture(cw * cols, chh * rows, (g) => {
+  const atlas = localizedTexture(cw * cols, chh * rows, (g) => {
     TIMELINE.forEach(([year, text], i) => {
       const x = (i % cols) * cw, y = ((i / cols) | 0) * chh;
       g.save(); g.translate(x, y);
       g.fillStyle = '#050c14'; g.fillRect(0, 0, cw, chh);
       g.strokeStyle = 'rgba(127,227,255,0.8)'; g.lineWidth = 4; g.strokeRect(10, 10, cw - 20, chh - 20);
       g.fillStyle = '#9feaff'; g.font = `500 88px ${FONT.display}`; g.letterSpacing = '6px';
-      g.fillText(year === 2031 ? 'c. 2031' : String(year), 40, 112);
+      g.fillText(year === 2031 ? t('c. 2031', '约 2031') : String(year), 40, 112);
       g.letterSpacing = '0px';
       g.fillStyle = '#dcebf2'; g.font = `29px ${FONT.display}`;
-      drawWrapped(g, text, 40, 166, cw - 80, 36);
+      drawWrapped(g, tr(text), 40, 166, cw - 80, 36);
       g.restore();
     });
   });
@@ -951,17 +985,17 @@ function buildTimeline(museum) {
 // Hall names over each door, on the ring side, as one atlas.
 function buildSigns(museum, rooms) {
   const cw = 1280, chh = 320, cols = 2, rows = Math.ceil(rooms.length / 2);
-  const atlas = canvasTexture(cw * cols, chh * rows, (g) => {
+  const atlas = localizedTexture(cw * cols, chh * rows, (g) => {
     rooms.forEach((h, i) => {
       const x = (i % cols) * cw, y = ((i / cols) | 0) * chh;
       g.save(); g.translate(x, y);
       g.textAlign = 'center';
       g.fillStyle = h.accent; g.font = `500 52px ${FONT.display}`; g.letterSpacing = '18px';
-      g.fillText(`HALL ${h.roman}`, cw / 2, 78);
+      g.fillText(hallNumber(h.roman).toUpperCase(), cw / 2, 78);
       g.letterSpacing = '2px'; g.fillStyle = '#f2f7fa'; g.font = `500 100px ${FONT.display}`;
-      g.fillText(h.title, cw / 2, 196);
+      g.fillText(hallText(h).title, cw / 2, 196);
       g.font = `400 40px ${FONT.display}`; g.fillStyle = 'rgba(190,214,226,0.85)';
-      g.fillText(h.era, cw / 2, 270);
+      g.fillText(hallText(h).era, cw / 2, 270);
       g.restore();
     });
   });

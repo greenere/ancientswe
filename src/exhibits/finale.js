@@ -1,10 +1,11 @@
+import { t, tr, onLanguage } from '../i18n/locale.js';
 // Act I closes in the Core.
 import { cascade } from '../world/landmarks.js';
 import * as THREE from 'three';
 import { M, screenMat, glow } from '../world/materials.js';
 import { put, box, cyl, sph, plane, block, rbox, contactShadow, bench, lightBeam } from '../world/props.js';
 import { PLAN } from '../world/museum.js';
-import { canvasTexture, FONT, carvedTexture, drawWrapped, radialTexture, rng } from '../world/textures.js';
+import { canvasTexture, localizedTexture, FONT, carvedTexture, drawWrapped, radialTexture, rng } from '../world/textures.js';
 
 const STORE = 'mase-last-lines';
 // A blocked or full storage area should still let the line travel upstairs
@@ -79,7 +80,7 @@ function lastLine(hall) {
   put(o, cyl(0.62, 0.7, 1.0, M.marbleBlack, 48), 0, 0.5, 0);
   put(o, cyl(0.64, 0.64, 0.02, M.brass, 48), 0, 1.01, 0);
   put(o, cyl(0.72, 0.72, 0.012, glow(0xf0d9a8, 2.2), 48), 0, 0.012, 0);
-  const tex = canvasTexture(1600, 1000, () => {});
+  const tex = canvasTexture(1600, 1000, () => {}, { live: true });
   const alu = new THREE.MeshStandardMaterial({ color: 0x8f9298, roughness: 0.3, metalness: 0.8 });
   const L = new THREE.Group();
   put(L, rbox(0.36, 0.014, 0.25, 0.006, alu), 0, 0.007, 0);
@@ -112,7 +113,7 @@ function lastLine(hall) {
   };
   redraw();
   hall.add({
-    id: 'last-line', object: o, pos: [0, 0], collide: { radius: 0.72 }, beam: false,
+    id: 'last-line', orbit: 'page', object: o, pos: [0, 0], collide: { radius: 0.72 }, beam: false,
     detail: [[-.202, 1.004, -.14], [.202, 1.271, .18]],
     placard: { x: 1.1, z: 0.9 },
     cat: 'MASE ∞.01',
@@ -131,12 +132,12 @@ function lastLine(hall) {
         <p>That was the last change we could trace to a human hand.</p>
         <label for="ll-in">Leave a line of your own</label>
         <input id="ll-in" maxlength="60" placeholder="your commit message" spellcheck="false" />
-        <button id="ll-go">git commit</button><div class="fb" id="ll-log" role="status"></div>`;
+        <button id="ll-go">git commit</button><div class="fb" id="ll-log" translate="no" role="status"></div>`;
       const log = el.querySelector('#ll-log');
       const show = () => {
         const entries = loadLines().map(v => `${v.sha}  ${v.text}`);
-        if (visitLines) entries.unshift('Kept for this visit only.');
-        log.textContent = entries.join('\n') || 'Saved only in this browser.';
+        if (visitLines) entries.unshift(t('Kept for this visit only.', '仅在本次参观中保留。'));
+        log.textContent = entries.join('\n') || tr('Saved only in this browser.');
       };
       const commit = () => {
         const inp = el.querySelector('#ll-in');
@@ -150,8 +151,9 @@ function lastLine(hall) {
         ctx.audio.play('success');
       };
       el.querySelector('#ll-go').addEventListener('click', commit);
-      el.querySelector('#ll-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(); });
+      el.querySelector('#ll-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) commit(); });
       show();
+      return onLanguage(show);
     },
     update(t) { cursor.visible = (t % 1.06) < 0.53; },
   });
@@ -161,12 +163,12 @@ function lastLine(hall) {
 function dedication(hall) {
   const text = 'TO EVERY ENGINEER WHO STAYED LATE TO FIX IT  ·  THEY WROTE TWO CENTURIES OF SOFTWARE ONE CHARACTER AT A TIME, ARGUED ABOUT ALL OF IT, AND KEPT THE WORLD RUNNING ANYWAY  ·  ';
   // Match the circumference-to-height ratio and fit the full inscription in one turn.
-  const tex = canvasTexture(4096, 106, (g, w, h) => {
+  const tex = localizedTexture(4096, 106, (g, w, h) => {
     g.fillStyle = '#ffe9c2';
     g.font = `600 42px ${FONT.display}`;
-    g.letterSpacing = '2px';
+    g.letterSpacing = t('2px', '16px');
     g.textBaseline = 'middle';
-    g.fillText(text, 20, h / 2, w - 40);
+    g.fillText(t(text, '献给每一位为修好它而留下来加班的工程师  ·  两个世纪里，他们一字一字写下世界的软件，为每个细节争论不休，依然让世界照常运转  ·  '), 20, h / 2, w - 40);
   });
   const o = new THREE.Group();
   const band = new THREE.Mesh(
@@ -195,25 +197,25 @@ function dedication(hall) {
 }
 
 function corpus(hall) {
-  const tex = canvasTexture(1400, 1500, (g, w, h) => {
+  const tex = localizedTexture(1400, 1500, (g, w, h) => {
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, w, h);
     for (let yy = 0; yy < h; yy += 4) { g.fillStyle = 'rgba(255,230,190,0.02)'; g.fillRect(0, yy, w, 1); }
     g.fillStyle = '#f0d9a8'; g.fillRect(0, 0, w, 10);
-    g.font = `500 30px ${FONT.display}`; g.letterSpacing = '12px'; g.fillText('WHAT THEY LEFT US', 80, 110);
+    g.font = `500 30px ${FONT.display}`; g.letterSpacing = '12px'; g.fillText(tr('WHAT THEY LEFT US'), 80, 110);
     g.letterSpacing = '0px';
     g.fillStyle = '#f7f1e6'; g.font = `500 76px ${FONT.display}`;
-    let y = drawWrapped(g, 'The machines learned from them.', 80, 220, w - 160, 86);
-    g.fillStyle = 'rgba(236,228,214,0.92)'; g.font = `36px ${FONT.display}`;
+    let y = drawWrapped(g, tr('The machines learned from them.'), 80, 220, w - 160, 86);
+    g.fillStyle = 'rgba(236,228,214,0.92)'; g.font = `${t(36, 46)}px ${FONT.display}`;
     y += 30;
     for (const p of [
       'The code-writing machines of the 2020s were not taught by rules. They were trained on what humans had already written: billions of lines in public archives, along with the commit messages, the answers on the oracles, the documentation, the bug reports and the arguments.',
       'Every artifact in this museum was, in that sense, a textbook. The machines learned to close their parentheses from Lisp programmers, to handle null from engineers who had been burned by it, to write "fix typo" from everyone.',
       'They did not replace the ancient engineers so much as inherit from them.',
-    ]) y = drawWrapped(g, p, 80, y, w - 160, 52) + 30;
+    ]) y = drawWrapped(g, tr(p), 80, y, w - 160, t(52, 72)) + 30;
   });
   const o = slab(tex, 2.9, 3.1, '#f0d9a8');
   hall.add({
-    id: 'corpus', object: o, pos: [-4.9, -5.2], rot: 0.75, placard: 'none', beam: false,
+    id: 'corpus', orbit: 'fixed', object: o, pos: [-4.9, -5.2], rot: 0.75, placard: 'none', beam: false,
     cat: 'MASE ∞.03',
     title: 'What They Left Us', date: 'The corpus, 1843 – 2031 CE',
     provenance: 'Public code archives, preserved in many copies',
@@ -244,7 +246,7 @@ function handles(hall) {
   });
   const o = slab(tex, 2.9, 1.81, '#f0d9a8');
   hall.add({
-    id: 'handles', object: o, pos: [4.9, -5.2], rot: -0.75, placard: 'none', beam: false,
+    id: 'handles', orbit: 'fixed', object: o, pos: [4.9, -5.2], rot: -0.75, placard: 'none', beam: false,
     cat: 'MASE ∞.04',
     title: 'The Wall of Handles', date: 'Usernames, 1970 – 2031 CE',
     provenance: 'A random sample, one name in many thousands',

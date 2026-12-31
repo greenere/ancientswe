@@ -2,9 +2,44 @@
 
 [Enter the museum](https://greenere.github.io/mase/) · [Station layout](#the-station) · [Collection by hall](#the-collection) · [Project home](../README.md)
 
-The museum runs on desktop, touch screens and WebXR headsets. In a WebXR browser,
+The museum runs on desktop and touch screens. WebXR support is experimental. In a WebXR browser,
 select **Enter VR** when the button appears. On phones and tablets the museum shows
 touch controls automatically.
+
+If loading stalls, choose **Try lighter graphics** when it appears below the
+progress bar. The lighter mode keeps all the exhibits, tours and photo controls.
+
+## Inside the archive
+
+The curators are writing in 2847. The museum pairs computing history with
+fiction. The maintainer’s correspondence is a composite portrait. The last
+human commit, the ferry and the visitors from the machine age are imagined.
+The jokes about excavations, including the amended meeting calendar, belong
+to the curators.
+
+You can trace some of the objects back to their historical records.
+
+- In **Programming by Cable**, the missing names in a photograph come from
+  [Kathy Kleiman’s account at Penn](https://penntoday.upenn.edu/2015-04-09/latest-news/documentary-film-showcases-women-eniac).
+- **The Tabulator** follows the [Census Bureau’s illustrated account of the
+  Hollerith machine](https://www.census.gov/about/history/bureau-history/census-innovations/technology/hollerith-machine.html).
+- Read [Dijkstra’s manuscript](https://www.cs.utexas.edu/~EWD/transcriptions/EWD02xx/EWD215.html)
+  alongside the **GOTO** sign in Hall III.
+- The [2020 Scrum Guide](https://scrumguides.org/scrum-guide.html#daily-scrum)
+  sets aside fifteen minutes for the Daily Scrum. The sculptor supplied the coffee.
+
+## Language
+
+Choose **中文** for Simplified Chinese or **EN** for English at the entrance,
+in **Museum guide** or in the artifact reader. The museum remembers your
+choice in this browser. Switching keeps your viewpoint and activity in place.
+The Chinese labels retell the collection in shorter passages. Period documents,
+source code and terminal sessions retain their original wording.
+
+The guide searches both languages. Try **Rubber Duck** or **橡皮鸭**.
+In Hall III, open the language family tree and choose a programming language
+by name or year. Use the up and down keys to browse, Enter to select and
+Escape to close the list.
 
 ## Controls
 
@@ -20,8 +55,9 @@ touch controls automatically.
 | Photo mode | P | camera button | |
 | Take a photo | Space or shutter | shutter | |
 | Pause | Esc | pause button | |
-| Zoom while inspecting | − / + keys or buttons | − / + buttons | |
-| Pan a magnified view | drag or arrow keys | drag | |
+| Orbit an artifact | drag or arrow keys | drag with one finger | |
+| Zoom while inspecting | scroll, double-click a detail or press − / + | pinch or tap − / + | |
+| Pan a magnified view | Shift + drag or Shift + arrow keys | slide two fingers | |
 | Reset view | 0 or click the percentage | tap the percentage | |
 | Mute / unmute everything | N or the speaker button | speaker button (top left) | |
 | Music on / off | B or the note button | note button (top left) | |
@@ -33,6 +69,11 @@ reader returns you to where you stood. Use **Previous** and **Next** to browse t
 Some exhibits have an activity you discover when you open them. Switch to **Curator’s notes**
 and back without losing your work.
 
+Drag around the Rubber Duck to see its tail, or look down through the threads of
+the Attention Loom. Terminals and open books have a smaller viewing arc.
+Wall panels stay facing you. Once you zoom in on a panel you can drag it with
+one finger or the mouse. Tap the percentage to restore the starting angle and zoom.
+
 ![The working shell beside a green-screen terminal after a visitor runs ls, cat notes and ./a.out](screenshots/terminal-session.jpg)
 
 ## Guided tours
@@ -40,8 +81,20 @@ and back without losing your work.
 Open **Museum guide** and select **Tours**. Each stop adds a short curator’s note.
 Use **Next stop** to travel or close the reader to explore on foot.
 
+**What we kept** also appears at the top of the main deck directory. You can
+try both departures at the ferry, skip the wait and finish the tour sitting
+by the south windows. Stand up with **E**, tap **Stand up** or walk away.
+On an independent visit, look below selected objects for a clue to another
+piece of the story. Following it leaves the reader in ordinary gallery order.
+
+<p>
+  <img src="screenshots/standup.jpg" width="49%" alt="The standing figures in Hall VII under a clock that has overshot fifteen minutes">
+  <img src="screenshots/sunday.jpg" width="49%" alt="A maintainer’s contribution calendar and three letters from the one empty day">
+</p>
+
 | Tour | What to follow |
 | --- | --- |
+| What we kept | Seven objects, three letters and a seat by the window overlooking Mars |
 | A line by hand | A single line of code from a punched card to the final human commit |
 | Who could you ask? | A question passed from a pager to the museum’s first curator |
 | The last seat | A counting error that reaches the ferry terminal |
@@ -66,6 +119,8 @@ try **A Forest of Languages**, **The Quiet Colleague** and **The Late Shift**.
 Choose **The Orbital Archive** for a view of the whole station above Mars. You can also select
 the station portrait on the east wall of the Atrium. Drag or use the arrow keys to orbit the station. **Done** returns you to your original position and view.
 
+Open the camera while examining a piece to carry your angle and magnified detail
+into the full viewfinder. This framing becomes the camera's **1×** setting.
 Drag to aim or use the arrow keys. Set the zoom and turn on **Grid** to line up the shot.
 Press the shutter, then **Save PNG** or **Retake**. **Done** returns to the gallery or to
 the open artifact. The browser saves only the rendered scene. The camera works on desktop
@@ -114,7 +169,7 @@ history from the perspective of the museum's curators in 2847.
 
 ## The collection
 
-134 artifacts in fourteen spaces, including eleven numbered halls.
+135 artifacts in fourteen spaces, including eleven numbered halls.
 
 | Hall | Title | Covers |
 |---|---|---|
@@ -127,7 +182,7 @@ history from the perspective of the museum's curators in 2847.
 | V | The Branching Ages | a commit graph with four paths to follow, merge conflicts, `report_FINAL_v2`, `git push --force`, `git blame`, a detached HEAD, the stash |
 | VI | The Trials | the Suite (one light per test, one red), code review and LGTM, the test pyramid, flaky tests, the build-status lava lamps, coverage gauges, red-green-refactor, the long build |
 | VII | Ceremonies of the Sprint | kanban, the stand-up circle, waterfall, the Agile Manifesto, planning poker, Gantt and burndown charts, the backlog, the conference call |
-| VIII | The Oracles | the bookshelf, the question-and-answer oracle, Ctrl+C / Ctrl+V, the unread manual, dial-up, the search box, the bus factor, conference lanyards |
+| VIII | The Oracles | the bookshelf, the question-and-answer oracle, Ctrl+C / Ctrl+V, the unread manual, dial-up, the search box, the bus factor, conference lanyards, the unpaid maintainer |
 | IX | On Call | server racks, the pager, DNS, "no deploys on Friday", YAML, containers, dashboards, the nines, a patch panel of spaghetti |
 | X | Habitat of the Engineer | the cubicle, the whiteboard interview (try FizzBuzz), coffee, the hoodie, the sticker laptop, job titles, the ping-pong table, hackathon remains, the grid of faces |
 | — | The Last Line | the last hand-written commit, a dedication, and a laptop where you can leave a line of your own |

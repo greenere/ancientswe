@@ -56,7 +56,7 @@ function mainframe(hall) {
   put(o, plane(0.72, 0.06, new THREE.MeshBasicMaterial({ map: tag, transparent: true })), 0, 1.6, 0.152);
   let acc = 0;
   hall.add({
-    id: 'mainframe', object: o, merge: true, pos: [0, -3.12],
+    id: 'mainframe', orbit: 'full', object: o, merge: true, pos: [0, -3.12],
     placard: { x: 1.65, z: .85 },
     title: 'The Mainframe', date: 'Processor cabinets and operator console, c. 1965 CE',
     provenance: 'Insurance company basement, sealed c. 1979',
@@ -282,7 +282,7 @@ function flowchartTemplate(hall) {
   put(pencil, cyl(0.0005, 0.004, 0.02, M.wood, 6), 0.095, 0, 0, 0, 0, Math.PI / 2);
   put(top, pencil, 0.1, 0.008, -0.17, 0, 0.5, 0);
   hall.add({
-    id: 'flowchart', object: group, pos: [4.75, 0.43], rot: -1.28,
+    id: 'flowchart', orbit: 'page', object: group, pos: [4.75, 0.43], rot: -1.28,
     placard: { left: true },
     title: 'Flowcharting Template', date: 'Green acrylic stencil, 1960s – 1980s CE',
     provenance: 'Found in a desk drawer with three pencils and a slide rule',
@@ -346,7 +346,8 @@ function patchPanel(hall) {
     short: 'The first electronic computers were programmed by rewiring them. Changing the program took days.',
     long: [
       'ENIAC, switched on in 1945, had no stored program at all. To make it solve a new problem, its operators set thousands of switches and plugged hundreds of cables between its panels, a process that could take days and was planned on paper for weeks before.',
-      'The people who did this were the first programmers in any modern sense: Kathleen McNulty, Jean Jennings, Betty Snyder, Marlyn Wescoff, Frances Bilas and Ruth Lichterman. They taught themselves the machine from its wiring diagrams. For decades they went uncredited; press photographs often captioned them as models posing with the equipment.',
+      'Six mathematicians programmed ENIAC. Their names were Kathleen McNulty, Jean Jennings, Betty Snyder, Marlyn Wescoff, Frances Bilas and Ruth Lichterman.',
+      'Forty years after the public unveiling, a student named Kathy Kleiman noticed a curious omission in a photograph. The men were named. The women were not. When she asked who they were, somebody told her they were models. She spent fifteen years piecing together their work.',
       'Within a few years the stored-program idea moved instructions into memory, and programming moved from cables to symbols. One word survived the move: a <em>patch</em>, once a cord re-plugged on a board like this or a piece of tape over a wrongly punched hole, came to mean any small fix to a program.',
     ],
   });

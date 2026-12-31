@@ -60,7 +60,8 @@ highlights before downsampling to keep halos stable as a lamp crosses pixel boun
 The renderer merges static meshes into a batch per material per hall, splitting
 multi-material meshes first. See `src/world/merge.js`. Hall culling uses the
 doorways and the visitor's location. Nearby exhibits animate within 30 metres.
-Dynamic resolution can lower pixel density to 60% in slow frames. The reader
+Dynamic resolution can lower pixel density to 60% in slow frames. Three
+consecutive fast intervals allow another step up to the device limit. The reader
 and camera use the full display setting. Post-processing uses single-sample targets.
 
 Collision uses round bases and oriented boxes for the station's eleven wall
@@ -69,6 +70,14 @@ walls and furniture. It then fits the subject into the space beside or above the
 notes. Set `detail: [[minX, minY, minZ], [maxX, maxY, maxZ]]` to frame part of
 a model or `placard: { left: true }` to move the label to the other side. In VR,
 the curator text appears beside the visitor's line of sight.
+
+The inspection camera pivots around the centre of these bounds. The default
+arc covers 60° on either side of the initial view. Set `orbit: 'full'` for a
+freestanding piece with clearance on every side, `orbit: 'page'` for a shallow
+reading angle or `orbit: 'fixed'` for a front-facing display. Signs and wall
+pieces already use the fixed view. All modes support zoom and pan. The reader
+frames the contents of a `caseOnPlinth` and hides its cover while examining it.
+Set `keepCase: true` when the case itself is part of the story.
 
 ### Sound
 
@@ -93,6 +102,8 @@ master mute and music settings. Each score draws on its gallery.
 
 | Parameter | Effect |
 | --- | --- |
+| `?quality=mobile` | Preview the smaller textures and framebuffer budget used on touch devices |
+| `?quality=low` | Reduce the budgets further and skip HDR, post-processing and shadows |
 | `?bloom=0` | Disable post-processing |
 | `?refl=0` | Disable floor reflections |
 | `?dyn=0` | Hold full resolution |
@@ -110,9 +121,11 @@ scripts/build.js      local and Vercel build entry
 scripts/deploy.js     publish Pages, optionally with the Fly API
 api/guestbook.js      moderated guestbook for local, Fly and Vercel
 db/guestbook.sql      PostgreSQL schema
+src/i18n/             language preference, interface labels, activities and Chinese readings
 src/shift.js          night shift stamps and progress
 src/ticket.js         printable ticket shared by the display case and the reader
 src/exhibits/machine-ages.js   three working models from 2521 to 2816
+src/start.js          startup recovery and lighter graphics retry
 src/main.js           renderer, scene, game states, main loop, hall culling
 src/photo.js          scenic viewpoints, camera controls and PNG capture
 src/world/landmarks.js  Mars Armillary and the Core light sculpture
@@ -126,10 +139,13 @@ src/world/observatory.js  upper gallery, canopy and Glass Walk
 src/exhibits/inheritance.js  the ten additions to the original AI collection
 src/ui.js             HUD, minimap, curator panel
 src/guide.js          searchable directory, travel and viewing positions
-src/tours.js          five curated routes through the collection
+src/tours.js          six tours and cross-references for independent visitors
+src/exhibits/maintainer.js    contribution calendar and interactive correspondence
 src/exhibits/loom.js  animated fibres and interactive reading at the Attention Loom
-src/inspection.js     sightline checks, framing and pan limits
+src/inspection.js     sightline checks, camera orbit, framing and pan limits
+src/player/inspection-controls.js  reader gestures, keyboard and viewfinder framing
 src/world/galleries.js  room finishes, furnishings and walking loops
+src/world/period-rooms.js  terminal lab, standup temple and late office
 src/audio.js          synthesised sound effects, room tone, mute and music switches
 src/music.js          the generative score for each space
 src/player/           first-person rig, keyboard/mouse/touch input, WebXR controllers
@@ -146,7 +162,7 @@ vendor/three/         three.js and the addons used (VR button, room environment,
 ## Browser checks
 
 After moving an exhibit, open the local museum with `npm run dev` and run the following in the browser console to
-check roofs from above, hull clearance, walking routes, lift and seat access, tour stops, photo stops and artifact sightlines.
+check roofs from above, hull clearance, walking routes, lift and seat access, tour stops, photo stops, artifact sightlines and camera orbits.
 
 ```js
 (await import('/tests/gallery-access.js')).checkAccess()
@@ -159,7 +175,26 @@ moving light in a small offscreen render target without moving the visitor.
 (await import('/tests/lighting.js')).checkLighting()
 ```
 
+The exterior camera uses a stereographic projection for the sky. Check the rendered
+limb of Mars at four combinations of zoom and angle with the following command.
+
+```js
+(await import('/tests/sky.js')).checkMars()
+```
+
+To check mobile memory, reload with `?quality=mobile`. Open several displays, switch
+language, then return to the hall. Only the currently inspected object should have
+enlarged maps. Resizing a desktop browser window alone keeps desktop textures.
+
 ## Adding an artifact
+
+Keep the English record on the exhibit. Add the Simplified Chinese reading under
+the same ID in `src/i18n/collection.js`. Its first paragraph also appears on the
+holographic label. Put reusable labels and activity prompts in `src/i18n/words.js`.
+Use `localizedTexture` for museum signs and `canvasTexture` for period material.
+Mark visitor text and program output with `translate="no"` if they appear outside
+a code or terminal block. Switch language with the activity running to check that
+its contents and progress survive.
 
 Each hall module receives a `hall` and calls `hall.add()` with a three.js object and its curator
 text. In Halls I–X, local `x` runs from −8 to 8 and `z` from −9 (the back wall) to +4 (the doorway).

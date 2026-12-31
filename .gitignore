@@ -4,3 +4,11 @@ dist/
 .env
 .env.*
 .DS_Store
+
+# Local photo sets and promotional video exports
+/MASE-Moments/
+/MASE-Reddit/
+/MASE-*.zip
+/MASE-*.mp4
+/MASE-*.mov
+/MASE-*.webm

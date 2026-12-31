@@ -12,11 +12,16 @@ TODO: fix later
 ```
 
 MASE is a walkable 3D museum of how people wrote software and what inherited the
-craft. Its **11 halls and 134 artifacts** span Ada Lovelace’s *Note G*, the last
+craft. Its **11 halls and 135 artifacts** span Ada Lovelace’s *Note G*, the last
 human commit and an imagined future of machine engineering. Visit in a desktop
-browser, on a touch screen or with a WebXR headset.
+browser or on a touch screen. WebXR support is experimental.
 
 ## A first visit
+
+Open the **Museum guide** and choose **What we kept**. Follow seven objects
+from a daily standup to a seat overlooking Mars. Along the way, open three
+letters that arrived on an unpaid maintainer’s day off. The story blends
+documented engineering practices with an imagined future told from 2847.
 
 **Start in the human galleries.** Follow the coloured floor lights from the Atrium.
 In Hall II, pull up a shell on the Video Terminal. In Hall IV, explain a bug to a
@@ -47,10 +52,14 @@ For a quieter stop, take a seat in the Mars Observation Lounge.
 
 ## Getting around
 
+Choose **中文** or **EN** at the entrance, in the guide or beside an artifact.
+The guide accepts searches in either language.
+
 | Action | Desktop | Touch |
 | --- | --- | --- |
 | Walk and look | WASD and mouse | Left joystick and right-side drag |
 | Examine an artifact or take a seat | E or click | Tap the prompt |
+| Orbit and zoom while examining | Drag and scroll | Drag and pinch |
 | Open the guide | M | Tap the map |
 | Take a photograph | P, then Space | Camera, then shutter |
 | Pause | Esc | Pause button |

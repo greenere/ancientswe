@@ -14,9 +14,10 @@ in `MASE_TEST_DATABASE_URL`. To preview the exact public files offline, run
 `npm run build` and `python3 -m http.server 8080 --bind localhost --directory dist`.
 Each build regenerates `dist/`.
 
-The manual [Check the museum workflow](.github/workflows/check.yml) can run
-the same build and tests against a temporary PostgreSQL instance on GitHub.
-It has read-only repository permissions. Publish from the local checkout.
+The [Check the museum workflow](.github/workflows/check.yml) runs on pushes
+and pull requests. You can also start it manually. It runs the build and tests
+with a temporary PostgreSQL instance and read-only repository permissions.
+Publish from the local checkout.
 
 ## GitHub Pages
 

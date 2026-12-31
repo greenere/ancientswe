@@ -1,6 +1,8 @@
 // Canvas-based texture helpers. Every surface with writing on it in the museum
 // (placards, screens, tablets, book spines) is painted here at runtime.
 import * as THREE from 'three';
+import { graphics } from './quality.js';
+import { t, tr, record, onLanguage } from '../i18n/locale.js';
 
 export const FONT = {
   // Read this once, after the page stylesheet has loaded. Maps, tickets and
@@ -17,11 +19,31 @@ export const FONT = {
 let maxAniso = 8;
 export function setMaxAnisotropy(n) { maxAniso = Math.min(8, n); }
 
+// Store a drawing recipe only when it can be used for an inspection close-up.
+// Work in the original layout coordinates, even on a much smaller backing store.
+const drawings = new WeakMap();
+
+function paint(canvas, draw, w, h) {
+  const g = canvas.getContext('2d');
+  if (!g) return false;
+  g.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  draw(g, w, h);
+  return true;
+}
+
 export function canvasTexture(w, h, draw, opts = {}) {
   const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  draw(g, w, h);
+  // A few displays are repainted directly in pixels by their exhibit.
+  const scale = opts.scale ?? (opts.live || w * h <= 128 * 128 ? 1 : graphics.textureScale);
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
+  if (!paint(c, draw, w, h)) {
+    // An inspection upgrade is optional. Keep the walkthrough map if the
+    // browser cannot spare another canvas.
+    c.width = c.height = 0;
+    if (opts.scale) return null;
+    throw new Error('No canvas memory available for museum textures');
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = opts.linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   t.anisotropy = maxAniso;
@@ -30,7 +52,16 @@ export function canvasTexture(w, h, draw, opts = {}) {
     t.repeat.set(opts.repeat[0], opts.repeat[1]);
   }
   if (opts.nearest) { t.magFilter = THREE.NearestFilter; }
+  if (opts.localized) {
+    const unsubscribe = onLanguage(() => {
+      c.width = c.width; // Clear pixels and the old drawing transform.
+      paint(c, draw, w, h);
+      t.needsUpdate = true;
+    });
+    t.addEventListener('dispose', unsubscribe);
+  }
   t.userData.canvas = c;
+  if (scale < 1 && !opts.scale) drawings.set(t, { w, h, draw, opts });
   return t;
 }
 
@@ -60,15 +91,59 @@ export function normalMapFrom(tex, strength = 2.5) {
   return t;
 }
 
-// Split text into lines that fit maxW; respects explicit newlines.
+// Only museum signage changes language. Period documents stay in their source language.
+export function localizedTexture(w, h, draw) {
+  return canvasTexture(w, h, draw, { localized: true });
+}
+
+// On mobile, spend a bounded amount of extra memory on the object being read.
+// Keep its small maps intact so the walkthrough never needs to rebuild them.
+export function detailTextures(root) {
+  if (!graphics.mobile) return;
+  const slots = [], maps = new Map();
+  let pixels = 0;
+  root.traverse(obj => {
+    if (!obj.material) return;
+    for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+      for (const key of ['map', 'emissiveMap']) {
+        const original = mat[key], recipe = drawings.get(original);
+        if (!recipe) continue;
+        slots.push({ mat, key, original });
+        if (maps.has(original)) continue;
+        maps.set(original, recipe);
+        pixels += recipe.w * recipe.h;
+      }
+    }
+  });
+  const scale = Math.min(1, Math.sqrt(graphics.detailPixels / pixels));
+  if (!pixels || scale <= graphics.textureScale) return;
+  for (const [original, { w, h, draw, opts }] of maps) {
+    maps.set(original, canvasTexture(w, h, draw, { ...opts, scale }));
+  }
+  for (const { mat, key, original } of slots) mat[key] = maps.get(original) ?? original;
+  return () => {
+    for (const { mat, key, original } of slots) mat[key] = original;
+    for (const tex of maps.values()) {
+      if (!tex) continue;
+      tex.dispose();
+      tex.image.width = tex.image.height = 0;
+    }
+  };
+}
+
+// Split text into lines that fit maxW, respecting explicit newlines.
 export function wrapLines(g, text, maxW) {
   const out = [];
   for (const para of String(text).split('\n')) {
     if (para === '') { out.push(''); continue; }
     let line = '';
-    for (const word of para.split(' ')) {
-      const test = line ? line + ' ' + word : word;
-      if (g.measureText(test).width > maxW && line) { out.push(line); line = word; }
+    // Chinese can wrap between characters. Keep Latin names, numbers and
+    // closing punctuation together, including mixed-language captions.
+    const cjk = /\p{Script=Han}/u.test(para);
+    const words = cjk ? para.match(/[“《（]?(?:[A-Za-z0-9.+#-]+|.)[，。！？、；：”》）]*/gu) : para.split(' ');
+    for (const word of words) {
+      const test = line && !cjk ? line + ' ' + word : line + word;
+      if (g.measureText(test).width > maxW && line) { out.push(line); line = word.trimStart(); }
       else line = test;
     }
     out.push(line);
@@ -258,13 +333,14 @@ export function textTexture(text, opts = {}) {
     w = 1024, h = 256, bg = null, color = '#222', font = FONT.sans, size = 80, weight = '600',
     align = 'center', lineH = size * 1.2, pad = 40, valign = 'middle', shadow = null, letterSpacing = 0,
   } = opts;
-  return canvasTexture(w, h, (g) => {
+  const make = opts.localized ? localizedTexture : canvasTexture;
+  return make(w, h, (g) => {
     if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
     g.font = `${weight} ${size}px ${font}`;
     if (letterSpacing) g.letterSpacing = `${letterSpacing}px`;
     g.textAlign = align;
     g.textBaseline = 'middle';
-    const lines = wrapLines(g, text, w - pad * 2);
+    const lines = wrapLines(g, opts.localized ? tr(text) : text, w - pad * 2);
     const total = lines.length * lineH;
     let y = valign === 'top' ? pad + lineH / 2 : (h - total) / 2 + lineH / 2;
     const x = align === 'center' ? w / 2 : align === 'right' ? w - pad : pad;
@@ -369,8 +445,10 @@ export function deckTexture(seed = 12) {
 }
 
 // A holographic caption: translucent glass with an accent bar, corner brackets and light text.
-export function holoPlacardTexture({ title, date, short, cat, accent = '#7fe3ff' }) {
-  return canvasTexture(768, 512, (g, w, h) => {
+export function holoPlacardTexture(ex) {
+  const { cat, accent } = ex;
+  return localizedTexture(768, 512, (g, w, h) => {
+    const { title, date, short } = record(ex);
     const gr = g.createLinearGradient(0, 0, 0, h);
     gr.addColorStop(0, 'rgba(10,22,34,0.92)'); gr.addColorStop(1, 'rgba(6,12,20,0.92)');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -389,13 +467,13 @@ export function holoPlacardTexture({ title, date, short, cat, accent = '#7fe3ff'
     g.fillText(date, 44, y + 4, w - 88);
     y += 50;
     g.fillStyle = 'rgba(214,232,240,0.92)';
-    g.font = `25px ${FONT.display}`;
-    drawWrapped(g, short, 44, y, w - 88, 33);
+    g.font = `${t(25, 30)}px ${FONT.display}`;
+    drawWrapped(g, short.replace(/<[^>]*>/g, ''), 44, y, w - 88, t(33, 44));
     g.font = `500 20px ${FONT.display}`;
     g.fillStyle = 'rgba(150,200,220,0.7)';
     g.fillText(cat, 44, h - 26);
     g.textAlign = 'right';
-    g.fillText('MASE · ORBITAL ARCHIVE', w - 40, h - 26);
+    g.fillText(t('MASE · ORBITAL ARCHIVE', 'MASE · 轨道档案馆'), w - 40, h - 26);
   });
 }
 

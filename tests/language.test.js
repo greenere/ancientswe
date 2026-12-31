@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { collection } from '../src/i18n/collection.js';
+import { onLanguage, switchLanguage, record, tr } from '../src/i18n/locale.js';
+import { activityText } from '../src/i18n/activities.js';
+import { words } from '../src/i18n/words.js';
+import { buildTours, related } from '../src/tours.js';
+import { views } from '../src/photo.js';
+import { chapters } from '../src/world/decks.js';
+
+test('the welcome tour reaches the window and free visits have bilingual clues', () => {
+  const tours = buildTours(Object.keys(collection).map(id => ({ id })));
+  const featured = tours.filter(tour => tour.firstVisit);
+  assert.equal(featured.length, 1);
+  const [first] = featured;
+  const stops = first.stops.map(({ work }) => work.id);
+  assert.equal(first.lounge, true);
+  assert.equal(stops[0], 'standup');
+  assert.deepEqual(stops.slice(-3), ['last-review', 'legacy-human', 'ticket-for-two']);
+  assert.ok(stops.indexOf('last-line') > stops.indexOf('maintainer'));
+  for (const [from,[to,en,zh]] of Object.entries(related)) {
+    assert.ok(collection[from] && collection[to] && from !== to, from);
+    assert.ok(en && /\p{Script=Han}/u.test(zh), from);
+  }
+});
+
+test('every Chinese reading has a label, source and readable paragraphs', () => {
+  for (const [id, item] of Object.entries(collection)) {
+    assert.ok(item.title && item.date && item.provenance, id);
+    assert.ok(item.long.length && item.long.every(p => p.trim().length), id);
+    assert.match(item.long[0], /\p{Script=Han}/u, id);
+  }
+});
+
+test('every tour stop, chapter and camera view has a Chinese entry', () => {
+  const exhibits = Object.keys(collection).map(id => ({ id }));
+  for (const route of buildTours(exhibits)) {
+    assert.ok(words[route.title] && words[route.summary], route.title);
+    for (const { note, work } of route.stops) {
+      assert.ok(work && words[note], note);
+    }
+  }
+  for (const view of views) assert.ok(words[view.name], view.name);
+  for (const chapter of chapters) assert.ok(words[chapter.title], chapter.title);
+});
+
+test('a change of language preserves the source record and live values', () => {
+  const original = Object.freeze({ id: 'note-g', title: 'Note G' });
+  const changes = [];
+  const stop = onLanguage(() => changes.push(record(original).title));
+  const stamp = 'No ship lost. The blue sail carries the final receipt.  Relay stamp earned.';
+  switchLanguage();
+  try {
+    assert.equal(record(original).title, '注释 G');
+    assert.equal(tr('Museum guide'), '博物馆导览');
+    assert.equal(tr('TypeScript'), 'TypeScript');
+    assert.match(activityText(stamp), /中继站/);
+    assert.equal(activityText('Stage 3 of 7'), '第 3 步，共 7 步');
+  } finally {
+    stop();
+    switchLanguage();
+  }
+  assert.deepEqual(changes, ['注释 G']);
+  assert.equal(record(original), original);
+  assert.equal(activityText(stamp), stamp);
+});

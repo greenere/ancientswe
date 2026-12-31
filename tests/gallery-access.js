@@ -3,9 +3,11 @@
 import * as THREE from 'three';
 import { EYE_HEIGHT } from '../src/player/player.js';
 import { pushCircle, rayBox } from '../src/world/geom.js';
-import { viewingSpot } from '../src/inspection.js';
+import { ArtifactOrbit, viewingSpot } from '../src/inspection.js';
 import { UPPER, bridgeLift, CORE_RADIUS, RING_INNER, marsLounge, walkPath } from '../src/world/decks.js';
-import { buildTours } from '../src/tours.js';
+import { buildTours, related } from '../src/tours.js';
+import { zhRecord, zhHall } from '../src/i18n/locale.js';
+import { words } from '../src/i18n/words.js';
 import { views } from '../src/photo.js';
 import { M } from '../src/world/materials.js';
 
@@ -80,6 +82,47 @@ function checkNoteG(ex, eye, errors) {
   }
 }
 
+function checkOrbit(ex, pose, museum, blocked, errors) {
+  const orbit = new ArtifactOrbit(ex, pose, museum);
+  const start = orbit.eye.clone(), pitch = orbit.pitch;
+  const check = () => {
+    const eye = orbit.eye;
+    if (museum.hallAt(eye.x, eye.z, ex.hall.level) !== ex.hall ||
+        museum.solids(ex.hall.level).some(b => pushCircle(b, eye.x, eye.z, .18)) ||
+        eye.y < ex.hall.level + .44 || eye.y >= ex.hall.level + (ex.hall.ceilingH || 6) || blocked(eye)) {
+      errors.push(ex.id + ' has an obstructed orbit at ' + eye.toArray());
+    }
+    if (ex.id === 'note-g') checkNoteG(ex, eye, errors);
+  };
+  if (ex.wall || ex.sign || ex.orbit === 'fixed') {
+    orbit.turn(1, .5);
+    if (!orbit.eye.equals(start) || orbit.pitch !== pitch || orbit.yaw !== pose.yaw) errors.push(ex.id + ' should stay fixed');
+    return;
+  }
+  check();
+  if (ex.orbit === 'full') {
+    for (let i = 0; i < 8; i++) {
+      orbit.turn(Math.PI/4, 0);
+      check();
+    }
+    if (Math.abs(orbit.yaw - pose.yaw - 2*Math.PI) > .001 || orbit.eye.distanceTo(start) > .001) {
+      errors.push(ex.id + ' cannot be viewed from every side');
+    }
+  }
+  for (const sign of [-1, 1]) {
+    orbit.reset();
+    orbit.turn(sign * 1.5, 0);
+    const arc = Math.abs(orbit.yaw - pose.yaw);
+    const limit = ex.orbit === 'page' ? .35 : ex.orbit === 'full' ? Infinity : Math.PI/3;
+    if (arc < .05 || arc > limit + .001) errors.push(ex.id + ' has an unexpected viewing arc');
+    check();
+    orbit.turn(0, sign * 1.3);
+    check();
+  }
+  orbit.reset();
+  if (!orbit.eye.equals(start) || orbit.yaw !== pose.yaw || orbit.pitch !== pitch) errors.push(ex.id + ' failed to reset');
+}
+
 export function checkAccess(ctx = window.__museum) {
   const { museum, player, findTarget } = ctx;
   const errors = [];
@@ -146,6 +189,16 @@ export function checkAccess(ctx = window.__museum) {
   }
   // Reader navigation uses the current work to locate the stop. A missing
   // accession or a repeated stop would break traversal or trap the visitor.
+  for (const [id, [to]] of Object.entries(related)) {
+    for (const key of [id, to]) {
+      if (!museum.exhibits.some(work => work.id === key)) errors.push('Unknown related object ' + key);
+    }
+  }
+  const deck = museum.halls.find(h => h.id === 'ai');
+  if (!deck.windowSeat?.lounge || !museum.seats.includes(deck.windowSeat)) errors.push('Missing lounge seat at the end of the tour');
+  for (const h of museum.halls) {
+    if (h.quote && (!h.quoteZh?.[0] || !h.quoteZh[1])) errors.push(h.id + ' has no translated wall quotation');
+  }
   for (const { title, stops } of buildTours(museum.exhibits)) {
     const works = stops.map(stop => stop.work);
     if (!works.length || works.includes(undefined) || new Set(works).size !== works.length) {
@@ -184,6 +237,10 @@ export function checkAccess(ctx = window.__museum) {
   }
 
   for (const ex of museum.targets) {
+    const copy = zhRecord(ex);
+    if (copy === ex || !copy.title || !copy.date || !copy.long?.length || !zhHall(ex.hall).title)
+      errors.push(ex.id + ' has no Chinese catalogue entry');
+    if (ex.widget && !words[ex.action]) errors.push(ex.id + ' has no Chinese activity title');
     if (ex.hall.level && ex.collide !== false &&
         !museum.solids(ex.hall.level).some(b => pushCircle(b, ex.center.x, ex.center.z, player.radius))) {
       errors.push(ex.id + ' has no collision at its base');
@@ -205,7 +262,7 @@ export function checkAccess(ctx = window.__museum) {
     }
     const obstacles = museum.occluders.concat(museum.targets.filter(o => o !== ex).map(o => o.hit))
       .filter(b => Math.hypot(b.cx - eye.x, b.cz - eye.z) < b.br + 12);
-    const blocked = () => {
+    const blocked = eye => {
       for (let i = 0; i <= 12; i++) for (let j = 0; j <= 10; j++) for (const z of [min.z, max.z]) {
         ray.set(min.x + (max.x-min.x)*i/12, min.y + (max.y-min.y)*j/10, z);
         ray.applyMatrix4(ex.object.matrixWorld).sub(eye);
@@ -215,7 +272,8 @@ export function checkAccess(ctx = window.__museum) {
       }
       return false;
     };
-    if (blocked()) errors.push(ex.id + ' has a blocked sightline');
+    if (blocked(eye)) errors.push(ex.id + ' has a blocked sightline');
+    checkOrbit(ex, pose, museum, blocked, errors);
   }
   if (errors.length) throw new Error(errors.join('\n'));
   return { routes: routes.length, exhibits: museum.exhibits.length, signs: museum.signs.length, seats: museum.seats.length };
