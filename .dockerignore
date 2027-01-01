@@ -5,9 +5,15 @@
 scripts/*
 !scripts/site.js
 !scripts/moderate.js
+!scripts/stats.js
 !api/
 api/*
 !api/guestbook.js
+!api/attendance.js
+!src/
+src/*
+!src/i18n/
+!src/i18n/**
 !db/
 db/*
 !db/sqlite.js

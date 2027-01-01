@@ -1,9 +1,10 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY package.json server.js ./
-COPY scripts/site.js scripts/moderate.js ./scripts/
-COPY api/guestbook.js ./api/
+COPY scripts/site.js scripts/moderate.js scripts/stats.js ./scripts/
+COPY api/guestbook.js api/attendance.js ./api/
 COPY db/sqlite.js ./db/
+COPY src/i18n/ ./src/i18n/
 RUN command -v mountpoint && command -v setpriv
 ENV NODE_ENV=production MASE_API_ONLY=1 PORT=8080
 EXPOSE 8080

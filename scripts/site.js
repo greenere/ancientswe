@@ -6,13 +6,13 @@ if (MASE_DATABASE_URL && MASE_SQLITE_PATH) throw new Error('Choose one guestbook
 export const bookEnabled = Boolean((MASE_DATABASE_URL || MASE_SQLITE_PATH) && MASE_RATE_SECRET);
 export const siteFiles = ['index.html', 'style.css', 'src', 'assets', 'vendor'];
 
-export function page(html, enabled = bookEnabled, apiOrigin = '') {
+export function page(html, enabled = bookEnabled, apiOrigin = '', attendance = !!apiOrigin) {
   if (!enabled) return html;
   if (apiOrigin && !/^https:\/\/[a-z0-9-]+\.fly\.dev$/.test(apiOrigin)) {
     throw new Error('Expected an HTTPS Fly app origin');
   }
   const flag = apiOrigin ? 'data-guestbook="' + apiOrigin + '"' : 'data-guestbook';
-  return html.replace('<html lang="en">', '<html lang="en" ' + flag + '>');
+  return html.replace('<html lang="en">', '<html lang="en" ' + flag + (attendance ? ' data-attendance' : '') + '>');
 }
 
 // Only browser code, display assets and their licenses belong in a release.

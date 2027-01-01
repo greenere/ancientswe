@@ -90,6 +90,10 @@ to your last position. You can clear the passport in the guide. Photos and ticke
 are generated in your browser. The passport stores visit dates, your last position and IDs locally,
 alongside separate records for the night shift and the line you leave in the Core.
 
+The public museum counts daily visits, browsers, hall entries and artifact opens.
+Repeat visits are recognised locally. You can turn off **Include my visit in daily counts**
+in **Controls** before entering. [How the counts work](DEPLOYMENT.md#attendance)
+
 ## Run locally
 
 With Node.js 20 or newer, run this from the repository root.
@@ -106,8 +110,9 @@ installation, database or build step.
 | --- | --- |
 | `npm ci` followed by `npm test` | Install the optional server dependencies and run the tests |
 | `npm run build` | Generate a static site in `dist/` |
-| `npm run deploy` | Deploy the Fly.io guestbook, verify it, then publish the same commit to [greenere/mase](https://github.com/greenere/mase) |
-| `npm run deploy -- --static` | Publish the museum without the shared guestbook |
+| `npm run deploy` | Deploy and verify the Fly.io guestbook and counters, then publish the same commit to [greenere/mase](https://github.com/greenere/mase) |
+| `npm run deploy -- --static` | Publish the museum without the shared guestbook or counters |
+| `npm run stats` | Read the last seven days of counts and rankings with Fly SSH access |
 
 See [how the station works](docs/development.md), [add an artifact](docs/development.md#adding-an-artifact)
 or read the [deployment guide](DEPLOYMENT.md). On the public site, open **A Ticket for Two**

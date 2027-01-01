@@ -32,6 +32,14 @@ async function deployApi(origin, root) {
         || !Array.isArray((await response.json()).entries)) {
     throw new Error('Guestbook check failed. Leaving Pages unchanged.');
   }
+  const counts = await fetch(origin + '/api/attendance', {
+    method: 'OPTIONS', headers: { Origin: new URL(url).origin, 'Access-Control-Request-Method': 'POST' },
+    redirect: 'error', signal: AbortSignal.timeout(30000),
+  });
+  if (counts.status !== 204 || counts.headers.get('access-control-allow-origin') !== new URL(url).origin
+      || counts.headers.get('access-control-allow-methods') !== 'POST') {
+    throw new Error('Attendance check failed. Leaving Pages unchanged.');
+  }
 }
 
 const dir = await mkdtemp(join(tmpdir(), 'mase-pages-'));

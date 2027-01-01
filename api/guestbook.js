@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { bookEnabled } from '../scripts/site.js';
 
 const { MASE_SQLITE_PATH, MASE_DATABASE_URL } = process.env;
-const book = bookEnabled && (MASE_SQLITE_PATH
+export const book = bookEnabled && (MASE_SQLITE_PATH
   ? (await import('../db/sqlite.js')).openBook(MASE_SQLITE_PATH)
   : (await import('../db/postgres.js')).openBook(MASE_DATABASE_URL));
 

@@ -8,7 +8,8 @@ import { page, siteFiles, bookEnabled } from './scripts/site.js';
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const apiOnly = process.env.MASE_API_ONLY === '1';
 if (apiOnly && !bookEnabled) throw new Error('Configure a guestbook database and MASE_RATE_SECRET before starting the API');
-const guestbook = bookEnabled && (await import('./api/guestbook.js')).default;
+const { default: guestbook, book } = bookEnabled ? await import('./api/guestbook.js') : {};
+const attendance = book?.count && (await import('./api/attendance.js')).default;
 const host = apiOnly ? '0.0.0.0' : 'localhost';
 let port = Number(process.env.PORT) || 8080;
 const types = {
@@ -20,6 +21,7 @@ const server = createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path === '/api/guestbook' && guestbook) return await guestbook(req, res);
+    if (path === '/api/attendance' && attendance) return await attendance(req, res);
     if (apiOnly) return res.writeHead(404).end();
     if (path.endsWith('/')) path += 'index.html';
     const relative = normalize(path).slice(1);
@@ -30,7 +32,7 @@ const server = createServer(async (req, res) => {
     const s = await stat(file);
     if (!s.isFile()) throw new Error('not a file');
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(relative === 'index.html' ? page(await readFile(file, 'utf8')) : await readFile(file));
+    res.end(relative === 'index.html' ? page(await readFile(file, 'utf8'), bookEnabled, '', !!attendance) : await readFile(file));
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }

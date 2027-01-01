@@ -1,4 +1,4 @@
-# Only the guestbook runs here. The museum is hosted on GitHub Pages.
+# Shared guestbook and daily counts. The museum is hosted on GitHub Pages.
 app = "greenere-mase-api"
 primary_region = "sjc"
 

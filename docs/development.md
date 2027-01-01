@@ -135,12 +135,15 @@ master mute and music settings. Each score draws on its gallery.
 ```
 index.html            page shell, import map, intro overlay, HUD, curator panel
 style.css
-server.js             local file server with an optional guestbook route
+server.js             local file server with optional Fly API routes
 scripts/site.js       public asset selection and HTML configuration
 scripts/build.js      local and Vercel build entry
 scripts/deploy.js     publish Pages, optionally with the Fly API
 api/guestbook.js      moderated guestbook for local, Fly and Vercel
-db/sqlite.js          persistent SQLite guestbook on Fly
+src/attendance.js     local deduplication, counts and opt-out
+api/attendance.js     write-only daily counts for Fly
+db/sqlite.js          SQLite guestbook and daily summaries on Fly
+scripts/stats.js      private report over Fly SSH or local SQLite
 scripts/moderate.js   guestbook review commands over Fly SSH
 db/postgres.js        PostgreSQL guestbook adapter
 db/guestbook.sql      PostgreSQL schema

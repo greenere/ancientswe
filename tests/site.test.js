@@ -14,6 +14,8 @@ test('the static entry only opts into the book when enabled', async () => {
   assert.match(page(html, true), /<html [^>]*data-guestbook>/);
   assert.equal(page(html, true).replace(' data-guestbook',''), html);
   assert.match(page(html, true, 'https://demo.fly.dev'), /data-guestbook="https:\/\/demo.fly.dev"/);
+  assert.match(page(html, true, 'https://demo.fly.dev'), / data-attendance>/);
+  assert.doesNotMatch(page(html, true), /data-attendance/);
   assert.throws(() => page(html, true, 'https://demo.fly.dev/"onload="bad'));
   assert.deepEqual(siteFiles,['index.html','style.css','src','assets','vendor']);
 });
@@ -24,7 +26,7 @@ test('Pages release includes guide photographs, fonts and licenses without a bac
   await buildSite(dir);
   assert.deepEqual((await readdir(dir)).sort(), [...siteFiles].sort());
   const html = await readFile(join(dir, 'index.html'), 'utf8');
-  assert.doesNotMatch(html, /data-guestbook|\.fly\.dev/);
+  assert.doesNotMatch(html, /data-guestbook|data-attendance|\.fly\.dev/);
   assert.match(html, /src="src\/start\.js"/);
   for (const entry of ['start.js', 'main.js', 'world/quality.js']) await access(join(dir, 'src', entry));
   const images = [...views.map(view => view.id), ...buildTours([]).map(tour => tour.image), 'sunday'];

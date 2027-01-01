@@ -9,6 +9,7 @@
     "start": "node server.js",
     "build": "node scripts/build.js",
     "deploy": "node scripts/deploy.js",
+    "stats": "node scripts/stats.js",
     "test": "node --test tests/*.test.js",
     "test:browser": "node --experimental-websocket scripts/browser-check.js",
     "test:fonts": "node scripts/subset-chinese.js --check"

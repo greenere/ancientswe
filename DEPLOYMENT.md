@@ -50,14 +50,14 @@ repository. To roll back the frontend alone to a release predating SQLite, use `
 ## Fly.io guestbook
 
 Run `npm run deploy` with access to both the Fly app and the Pages repository.
-This deploys a single Machine, checks the API and its allowed browser origin, then
+This deploys a single Machine, checks both endpoints and their allowed browser origin, then
 publishes Pages with the public Fly origin. Use `npm run deploy -- --static` to
-remove the form from the site without stopping the service or deleting its data.
-A local `npm run dev` or `npm run build` keeps the shared book disabled by default.
+remove the form and counting from the site without stopping the service or deleting its data.
+A local `npm run dev` or `npm run build` keeps both disabled by default.
 
 [greenere-mase-api](https://fly.io/apps/greenere-mase-api) runs in San Jose
 with 256 MB RAM. Fly Proxy wakes it on demand. The [image](Dockerfile) serves
-only [the guestbook endpoint](https://greenere-mase-api.fly.dev/api/guestbook).
+[the guestbook](https://greenere-mase-api.fly.dev/api/guestbook) and a write-only attendance endpoint.
 The SQLite database lives at `/data/mase/guestbook.sqlite` on the encrypted
 1 GB `mase_guestbook` volume. The server checks that the volume is mounted,
 drops privileges and creates the tables at startup. Keep one Machine attached
@@ -80,6 +80,48 @@ To exercise the SQLite version locally, use Node 24 or newer and run
 `MASE_SQLITE_PATH="$PWD/local.sqlite" MASE_RATE_SECRET="$(openssl rand -hex 32)" npm run dev`.
 Use a separate scratch file outside the public site directories. Leave
 `MASE_DATABASE_URL` unset when using SQLite.
+
+### Attendance
+
+From a checkout with Fly SSH access, use any of these commands. Reports wake
+the existing Machine and read its SQLite volume. With `MASE_SQLITE_PATH` set,
+the same command reads that local file with Node 24 or newer.
+
+```sh
+npm run stats
+npm run stats -- 30
+npm run stats -- 2027-01-01
+```
+
+The default range is seven UTC days including today. Choose 1–99 days or one date.
+Dates before counting began have no data. Each ranking shows totals for the
+selected period and distinct browsers on its last day. The same browser may
+appear on several days, so the report never adds daily browser counts together.
+
+- A visit starts on entry, including via the guide, a shared location or VR.
+  The cover and Fly health checks do not count. A new UTC day or a gap of
+  30 minutes between recorded actions starts another visit.
+- Entering a different room counts once. The Atrium and Ring appear in
+  the rankings separately from the hall total. Opening an artifact counts
+  each time, including repeat views. Signs, lifts and seats are excluded.
+- Participation defaults to on. Visitors can uncheck **Include my visit in daily counts**
+  in **Controls**. Opting out discards unsent counts and remains in effect in
+  that browser. Global Privacy Control, Do Not Track and unavailable local
+  storage also disable counting. The passport works independently.
+
+The browser keeps the current UTC day, last activity time, last room and a
+set of counted keys locally. Every 12 seconds with new activity, or when the
+page is hidden, it sends a sorted batch of totals and first-view flags to
+`POST /api/attendance`. There is no visitor ID, cookie, message, position or
+event timestamp in the payload. The API accepts known catalogue keys only.
+SQLite retains counters per UTC day and key. A separate in-memory burst limit
+uses a keyed network address digest that changes every minute. Hosting providers
+may have their own logs. The PostgreSQL deployment does not enable counting.
+
+These counts are estimates. Devices and browser profiles count separately,
+clearing local storage can count a browser again, and blocked or lost requests
+can reduce totals. Counts are assigned to the day the API receives them.
+Like any public counter, the endpoint can receive fabricated submissions.
 
 ### Reviewing Fly messages
 
