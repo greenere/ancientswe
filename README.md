@@ -106,11 +106,13 @@ installation, database or build step.
 | --- | --- |
 | `npm ci` followed by `npm test` | Install the optional server dependencies and run the tests |
 | `npm run build` | Generate a static site in `dist/` |
-| `npm run deploy` | Publish the frontend from the current Git commit to [greenere/mase](https://github.com/greenere/mase) with repository write access |
+| `npm run deploy` | Deploy the Fly.io guestbook, verify it, then publish the same commit to [greenere/mase](https://github.com/greenere/mase) |
+| `npm run deploy -- --static` | Publish the museum without the shared guestbook |
 
 See [how the station works](docs/development.md), [add an artifact](docs/development.md#adding-an-artifact)
-or read the [deployment guide](DEPLOYMENT.md). The GitHub Pages edition leaves
-the shared guestbook off by default.
+or read the [deployment guide](DEPLOYMENT.md). On the public site, open **A Ticket for Two**
+to leave a message. Only the text you submit goes to the curator for review.
+Approved messages appear anonymously.
 
 ## Credits
 

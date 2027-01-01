@@ -11,6 +11,7 @@ over HTTP, so opening `index.html` directly from disk will fail.
 
 Run `npm ci` and `npm test` for the automated checks. The guestbook integration
 test needs `MASE_TEST_DATABASE_URL` pointing to a disposable PostgreSQL database.
+Use Node 24 or later to include the Fly SQLite persistence and moderation test.
 The [deployment guide](../DEPLOYMENT.md) covers the optional API, schema and moderation.
 Run `npm run build` to regenerate `dist/` from the public file list. The screenshots
 in this documentation stay outside the build.
@@ -139,6 +140,9 @@ scripts/site.js       public asset selection and HTML configuration
 scripts/build.js      local and Vercel build entry
 scripts/deploy.js     publish Pages, optionally with the Fly API
 api/guestbook.js      moderated guestbook for local, Fly and Vercel
+db/sqlite.js          persistent SQLite guestbook on Fly
+scripts/moderate.js   guestbook review commands over Fly SSH
+db/postgres.js        PostgreSQL guestbook adapter
 db/guestbook.sql      PostgreSQL schema
 src/i18n/             language preference, interface labels, activities and Chinese readings
 src/shift.js          night shift stamps and progress

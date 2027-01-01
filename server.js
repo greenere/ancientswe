@@ -7,7 +7,8 @@ import { page, siteFiles, bookEnabled } from './scripts/site.js';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const apiOnly = process.env.MASE_API_ONLY === '1';
-if (apiOnly && !bookEnabled) throw new Error('Set MASE_DATABASE_URL and MASE_RATE_SECRET before starting the API');
+if (apiOnly && !bookEnabled) throw new Error('Configure a guestbook database and MASE_RATE_SECRET before starting the API');
+const guestbook = bookEnabled && (await import('./api/guestbook.js')).default;
 const host = apiOnly ? '0.0.0.0' : 'localhost';
 let port = Number(process.env.PORT) || 8080;
 const types = {
@@ -18,10 +19,7 @@ const types = {
 const server = createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (path === '/api/guestbook' && bookEnabled) {
-      const { default: guestbook } = await import('./api/guestbook.js');
-      return await guestbook(req, res);
-    }
+    if (path === '/api/guestbook' && guestbook) return await guestbook(req, res);
     if (apiOnly) return res.writeHead(404).end();
     if (path.endsWith('/')) path += 'index.html';
     const relative = normalize(path).slice(1);

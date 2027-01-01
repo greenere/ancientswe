@@ -3,6 +3,8 @@ dist/
 .vercel/
 .env
 .env.*
+*.sqlite
+*.sqlite-*
 .DS_Store
 
 # Local photo sets and promotional video exports

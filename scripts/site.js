@@ -1,7 +1,9 @@
 import { cp, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-export const bookEnabled = Boolean(process.env.MASE_DATABASE_URL && process.env.MASE_RATE_SECRET);
+const { MASE_DATABASE_URL, MASE_SQLITE_PATH, MASE_RATE_SECRET } = process.env;
+if (MASE_DATABASE_URL && MASE_SQLITE_PATH) throw new Error('Choose one guestbook database');
+export const bookEnabled = Boolean((MASE_DATABASE_URL || MASE_SQLITE_PATH) && MASE_RATE_SECRET);
 export const siteFiles = ['index.html', 'style.css', 'src', 'assets', 'vendor'];
 
 export function page(html, enabled = bookEnabled, apiOrigin = '') {

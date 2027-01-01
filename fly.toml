@@ -1,4 +1,5 @@
-# Supply the name of an existing API app with --app. Never deploy the museum here.
+# Only the guestbook runs here. The museum is hosted on GitHub Pages.
+app = "greenere-mase-api"
 primary_region = "sjc"
 
 [build]
@@ -6,6 +7,12 @@ primary_region = "sjc"
 
 [env]
   MASE_ALLOWED_ORIGIN = "https://greenere.github.io"
+  MASE_SQLITE_PATH = "/data/mase/guestbook.sqlite"
+
+[mounts]
+  source = "mase_guestbook"
+  destination = "/data"
+  initial_size = "1gb"
 
 [http_service]
   internal_port = 8080

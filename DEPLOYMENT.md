@@ -1,7 +1,8 @@
 # Publishing the museum
 
 The public museum lives at [greenere.github.io/mase/](https://greenere.github.io/mase/).
-The default release is static. It sends no guestbook requests. Photographs and tickets
+GitHub Pages serves the static museum. **A Ticket for Two** opens a moderated
+guestbook on Fly.io. Only submitting its form sends a message. Photographs and tickets
 are downloaded locally. The Core and night shift keep their progress in browser
 storage on the current origin. Changing host or port starts a separate visit.
 
@@ -10,7 +11,7 @@ storage on the current origin. Changing host or port starts a separate visit.
 Run `npm run dev` from the root and open the printed URL. This works without a
 database or an install. For tests and the optional PostgreSQL driver, run
 `npm ci` followed by `npm test`. The database test needs a disposable database
-in `MASE_TEST_DATABASE_URL`. To preview the exact public files offline, run
+in `MASE_TEST_DATABASE_URL`. To preview the static museum without the guestbook, run
 `npm run build` and `python3 -m http.server 8080 --bind localhost --directory dist`.
 Each build regenerates `dist/`.
 
@@ -35,7 +36,7 @@ homepage stays separate.
    the build without publishing, run `npm run deploy -- --dry-run`. Pin an
    earlier commit with `npm run deploy -- --ref=<sha>`. The script records
    the source SHA in the page's `source-revision` meta tag and Pages commit.
-   With `--with-api`, the Fly build uses the same snapshot.
+   The Fly build uses the same snapshot. Sign in with `fly auth login` first.
 3. Check [Pages builds](https://github.com/greenere/mase/actions) after the push.
    GitHub publishes asynchronously. An unchanged build skips the push.
 
@@ -44,36 +45,61 @@ stylesheet, browser modules, assets and licenses using [the same rules as the
 local build](scripts/site.js). It never uploads the server, tests, deployment
 scripts, database, environment files or a stale `dist/`. Keep the generated
 `.nojekyll` marker in the publishing repository. Make changes in the source
-repository. To roll back, publish a known good copy of the source.
+repository. To roll back the frontend alone to a release predating SQLite, use `--static --ref=<sha>`.
 
-## Optional Fly.io guestbook
+## Fly.io guestbook
 
-No Fly account, app or payment method is needed for the default release.
-The steps below are for a future public guestbook and can incur hosting and
-database charges.
+Run `npm run deploy` with access to both the Fly app and the Pages repository.
+This deploys a single Machine, checks the API and its allowed browser origin, then
+publishes Pages with the public Fly origin. Use `npm run deploy -- --static` to
+remove the form from the site without stopping the service or deleting its data.
+A local `npm run dev` or `npm run build` keeps the shared book disabled by default.
 
-1. Provision an empty Fly app and a dedicated PostgreSQL database. Apply
-   [the schema](db/guestbook.sql) once using a database owner account.
-2. On the Fly app, set `MASE_DATABASE_URL` with the provider's TLS settings
-   and `MASE_RATE_SECRET` with a private, random value. Use
-   [Fly secrets](https://fly.io/docs/apps/secrets/). Keep both out of Git.
-3. Check [fly.toml](fly.toml) for the app region and allowed browser origin.
-   The browser sends the origin `https://greenere.github.io` for every project
-   on that host. [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
-   cannot distinguish its individual paths. Review other
-   sites on that origin before enabling submissions.
-4. With the Fly CLI signed in, run the following with your provisioned app name.
+[greenere-mase-api](https://fly.io/apps/greenere-mase-api) runs in San Jose
+with 256 MB RAM. Fly Proxy wakes it on demand. The [image](Dockerfile) serves
+only [the guestbook endpoint](https://greenere-mase-api.fly.dev/api/guestbook).
+The SQLite database lives at `/data/mase/guestbook.sqlite` on the encrypted
+1 GB `mase_guestbook` volume. The server checks that the volume is mounted,
+drops privileges and creates the tables at startup. Keep one Machine attached
+to that volume. A second volume would hold an independent book.
+
+The volume has [daily snapshots](https://docs.fly.io/volumes/snapshots) with
+five days of retention. This single copy has no automatic failover. Check
+`fly volumes list` and `fly volumes snapshots list <volume-id>` before maintenance.
+See [Fly pricing](https://docs.fly.io/about/pricing) for volume, compute and traffic costs.
+
+For another installation, create the app and a 1 GB volume in the same region
+with the names in [fly.toml](fly.toml). Set `MASE_FLY_APP` for a different app
+name. Change the Pages repository, URL and allowed origin together. The allowed
+origin covers all project sites on `https://greenere.github.io`. Provision
+the rate limit secret **once** in the new app with
+`openssl rand -hex 32 | sed 's/^/MASE_RATE_SECRET=/' | fly secrets import --stage`.
+Keep secrets and database files out of Git.
+
+To exercise the SQLite version locally, use Node 24 or newer and run
+`MASE_SQLITE_PATH="$PWD/local.sqlite" MASE_RATE_SECRET="$(openssl rand -hex 32)" npm run dev`.
+Use a separate scratch file outside the public site directories. Leave
+`MASE_DATABASE_URL` unset when using SQLite.
+
+### Reviewing Fly messages
+
+Wake the service if idle, then read the pending queue over SSH from the repository root.
 
 ```sh
-MASE_FLY_APP=your-app-name npm run deploy -- --with-api
+curl -fsS https://greenere-mase-api.fly.dev/api/guestbook
+fly ssh console -u node -C "node /app/scripts/moderate.js pending"
 ```
 
-The [Docker image](Dockerfile) serves only `/api/guestbook` and uses external
-PostgreSQL for persistence. The deploy script checks the public read endpoint
-and its allowed origin before pushing the frontend. A failed check leaves Pages
-unchanged. The HTML only contains the public Fly origin. Running plain
-`npm run deploy` again removes the form from Pages. It does not stop a previously
-provisioned Fly service or delete any messages.
+Replace 42 with the ID you reviewed and run the appropriate command.
+Approval makes a message eligible for public display. Withdrawal returns it to
+the queue. Deletion removes it from the live database. Older snapshots expire separately.
+
+```sh
+fly ssh console -u node -C "node /app/scripts/moderate.js approve 42"
+fly ssh console -u node -C "node /app/scripts/moderate.js public"
+fly ssh console -u node -C "node /app/scripts/moderate.js withdraw 42"
+fly ssh console -u node -C "node /app/scripts/moderate.js delete 42"
+```
 
 ## Vercel with an optional guestbook
 
@@ -115,11 +141,11 @@ To exercise the API against a disposable PostgreSQL database, set `MASE_TEST_DAT
 for `npm test`. The integration test creates a schema in a transaction and rolls it back.
 The [browser checks](docs/development.md#browser-checks) run on the local development server.
 
-### Moderation
+### PostgreSQL moderation
 
 The shared book accepts plain text up to 160 characters. It does not send stamps,
 companion choices, or the private line from the Core. A submission starts pending. The public
-endpoint provides no moderation commands. Use the database SQL editor to review the queue.
+endpoint provides no moderation commands. For PostgreSQL, use the database SQL editor to review the queue.
 
 ```sql
 SELECT id, submitted_at, message
