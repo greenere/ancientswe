@@ -2,7 +2,12 @@
 
 **[Enter the museum](https://greenere.github.io/mase/)** · [Visitor guide](docs/visitor-guide.md) · [Run locally](#run-locally) · [Development](docs/development.md)
 
-[![The museum’s two decks and illuminated solar sails in orbit above Mars](docs/screenshots/orbit.jpg)](https://greenere.github.io/mase/)
+<p align="center">
+  <a href="https://youtu.be/lxqVFzGv5Ag?si=1xosSL0IM8SkGkqG">
+    <img src="docs/screenshots/trailer.svg" width="100%" alt="The museum’s two decks and illuminated solar sails in orbit above Mars"><br>
+    <em>Watch the official trailer on YouTube</em>
+  </a>
+</p>
 
 It’s 2847. Somewhere above Mars, a green-screen terminal still works.
 Type `cat notes` and you’ll find a task that has survived eight centuries.
