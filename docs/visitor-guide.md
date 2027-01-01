@@ -61,7 +61,7 @@ Escape to close the list.
 |---|---|---|---|
 | Move | WASD or ↑ ↓ | hold a letter on the WASD pad or drag on the left | left thumbstick (in the direction you look) |
 | Look | mouse (drag if capture is unavailable) · ← → · Page Up / Page Down | drag on the right side of the screen | turn your head · right stick snap-turns 30° |
-| Run | Shift | | |
+| Run | Hold Shift while moving | Drag farther on the left until a second ring appears | |
 | Inspect an artifact or placard | E, Enter or click | tap **Examine** | point and pull the trigger |
 | Sit down or stand up | E, Enter or click | tap the seat prompt | pull the trigger |
 | Close the curator panel | E or Esc | × | pull the trigger at empty space or walk away |
@@ -77,8 +77,10 @@ Escape to close the list.
 | Music on / off | B or the note button | note button (top left) | |
 
 On a phone, hold **W** to walk forward. Use **A** or **D** to step around
-the statue and **S** to back up. You can also drag diagonally with your
-left thumb while your right thumb turns the view. Lift your thumb to stop.
+the statue and **S** to back up. Drag past the edge of the pad to run.
+You can also start a drag anywhere on the left. A second ring around the
+pad means you're running. Pull back to walk or lift your thumb to stop.
+Swipe on the right to look around at either speed.
 
 Open **Museum guide** before entering or during a visit. Select a room on the floor plan,
 search by topic or browse **All artifacts**. Choosing an artifact takes you to a clear

@@ -16,6 +16,10 @@ const open = id=>{
 export async function checkVisit() {
   click('#enter');
   await nextFrame();
+  const hint = $('#walk-hint');
+  const touch = document.body.classList.contains('touch');
+  check(hint.offsetWidth && hint.textContent.includes(touch ? 'farther to run' : 'Shift to run'),
+    'Missing running hint on entry');
   open('cookies');
   for(let i=0;i<7;i++) click('#p-widget button:last-child');
   switchLanguage();
