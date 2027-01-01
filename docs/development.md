@@ -195,6 +195,8 @@ vendor/three/         three.js and the addons used (VR button, room environment,
 `npm run test:browser` runs the Chrome suite in its own temporary profile.
 Use `CHROME_PATH` for a custom executable. It checks both desktop and touch
 layouts, including all readers, Chinese title breaks and passport persistence.
+CI gives each layout a separate time budget for software rendering. Run
+`npm run test:browser -- desktop` or `npm run test:browser -- touch` to reproduce one step.
 `npm run test:fonts` reads the shipped WOFF2 coverage with Python and
 `fonttools[woff]`. Set `PYTHON` to choose the interpreter.
 

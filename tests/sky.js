@@ -54,7 +54,25 @@ export async function checkStationPreview({ renderer, sky, player } = window.__m
   const motion = document.getElementById('motion');
   const paused = document.querySelector('#enter span').textContent === tr('Resume visit');
   if (!turn.clientWidth) throw Error('Open the entrance or pause screen first.');
-  const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  // SwiftShader can take longer than a timer interval to produce one frame.
+  // For motion, wait for a real draw. For stillness, give the loop a chance
+  // to draw even when the browser would service a timer before its next frame.
+  const frame = (ready = () => true) => new Promise((resolve, reject) => {
+    let id = requestAnimationFrame(poll);
+    const timeout = setTimeout(() => {
+      cancelAnimationFrame(id);
+      reject(Error('Station preview did not advance within 15 seconds'));
+    }, 15000);
+    function poll() {
+      if (!ready()) { id = requestAnimationFrame(poll); return; }
+      clearTimeout(timeout);
+      resolve();
+    }
+  });
+  const observeIdle = () => {
+    const end = performance.now() + 250;
+    return frame(() => performance.now() >= end);
+  };
   const canvas = renderer.domElement;
   const pose = () => [...player.rig.position.toArray(), player.yaw, player.pitch, player.camera.position.y].join();
   const start = pose();
@@ -62,7 +80,6 @@ export async function checkStationPreview({ renderer, sky, player } = window.__m
   await frame();
   const home = sky.group.position.clone();
   const reduced = motion.checked;
-  const wait = () => new Promise(resolve => setTimeout(resolve, 250));
   try {
     turn.click();
     await frame();
@@ -73,14 +90,17 @@ export async function checkStationPreview({ renderer, sky, player } = window.__m
     if (eye.y >= sky.group.position.y) throw Error('Tilt did not raise the camera');
     if (!motion.checked) motion.click();
     const lastDraw = renderer.info.render.frame;
-    await wait();
+    await observeIdle();
     if (lastDraw !== renderer.info.render.frame) throw Error('Reduced motion keeps rendering while idle');
     motion.click();
     const angle = sky.planet.rotation.y;
     const pole = () => new THREE.Vector3(0, 1, 0).applyQuaternion(sky.planet.quaternion);
     const axis = pole(), camera = sky.group.position.clone();
-    await wait();
-    if ((sky.planet.rotation.y === angle) !== paused) throw Error('Unexpected rotation state');
+    if (paused) await observeIdle();
+    else await frame(() => renderer.info.render.frame !== lastDraw);
+    if ((sky.planet.rotation.y === angle) !== paused) {
+      throw Error(paused ? 'Mars rotated while paused' : 'Mars did not rotate after a new preview frame');
+    }
     if (axis.distanceTo(pole()) > 1e-6 || !camera.equals(sky.group.position)) throw Error('Pole or camera drift');
   } finally {
     if (motion.checked !== reduced) motion.click();

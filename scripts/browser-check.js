@@ -7,6 +7,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
+const layout = process.argv[2];
+if (process.argv.length > 3 || (layout !== undefined && !['desktop', 'touch'].includes(layout))) {
+  throw Error('Usage: npm run test:browser [-- desktop|touch]');
+}
+const layouts = layout === undefined ? ['desktop', 'touch'] : [layout];
+
 const profile=await mkdtemp(join(tmpdir(),'mase-chrome-'));
 const chrome=process.env.CHROME_PATH || (process.platform==='darwin'?
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'google-chrome');
@@ -75,7 +81,8 @@ try {
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Emulation.setFocusEmulationEnabled',{enabled:true});
-  for (const mobile of [false,true]) {
+  for (const mode of layouts) {
+    const mobile = mode === 'touch';
     console.log(mobile?'Touch':'Desktop');
     await visit(mobile);
     await run('gallery-access','checkAccess');
