@@ -84,6 +84,8 @@ try {
       await run('sky','checkMars');
       await run('lighting','checkLighting');
       await run('visit','checkMusic');
+      // Run the visit with the vertical space left by laptop browser chrome.
+      await send('Emulation.setDeviceMetricsOverride',{mobile,deviceScaleFactor:1,width:1128,height:554});
     }
     await run('visit','checkVisit');
     await visit(mobile);

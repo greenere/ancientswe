@@ -51,6 +51,13 @@ export async function checkVisit() {
   switchLanguage();
   check($('#p-widget h3').textContent.startsWith('Stage 2'),'English step lost');
   click('#p-guide');
+  const map = $('#floorplan');
+  for (const deck of ['#upper-deck', '#main-deck']) {
+    click(deck);
+    const {width,height} = map.getBoundingClientRect();
+    check(height > 0 && $('#position').offsetHeight, 'Missing guide map or caption on ' + deck);
+    check(Math.abs(width - height * map.width / map.height) < 1, 'Distorted guide map on ' + deck);
+  }
   click('[data-tab="Passport"]');
   check($('.passport').textContent.includes('Catalogue'),'Bookmark missing');
   let ticket;
